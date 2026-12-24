@@ -19,6 +19,12 @@ the same filesystem. Run the reviewed candidate's read-only check from its root.
 python3 deploy/staging/check-postgres-disk.py
 ```
 
+For staging v0.6.0 and later, the release worker also runs this read-only
+check over SSH after verifying backup protection and before building or
+transferring images. The worker uses the check from the exact release commit
+and records its output in the deployment log. If the check fails, confirm
+recovery on the staging host before retrying the queued release.
+
 The command compares non-root space with the private staging Prometheus sample
 and verifies that both disk alerts are loaded, current, healthy, inactive and
 classified P2. A healthy scrape alone can hide missing rules. Hold the cutover

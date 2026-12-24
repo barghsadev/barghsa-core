@@ -11457,7 +11457,8 @@
         "The second regular November 20 timer fired at 15:00:01 UTC. The same PostgreSQL image verified the 9,175,584-byte encrypted EU backup and read back its manifest. Prometheus read the three updated values for that same systemd invocation. Verify the complete retention windows, production-equivalent backup and approved P1 delivery.",
         "December 24 read-only EU storage inventory found 28 full backups on the live staging cluster across all 14 UTC dates, with a maximum gap of 43,214 seconds. All 28 size checks matched the manifests. The single timeline contained 956 consecutive encrypted WAL segments with no missing ordinals and spanned more than 15 days. The latest manifest, data and WAL objects returned version IDs. The active archive reported zero failures. Verify an actual oldest-window restore and the owner-selected launch storage and recovery gates.",
         "Staging-only PITR for 2026-12-17T16:35:54.717294+00:00 restored encrypted full and WAL to a socket-only disposable database in 136.088s. Seven archived segments and the replay stop prove the immediately preceding commit at 16:25:38.978233 and exclusion of the next at 16:52:53.880667 UTC. Native verification, cluster ID, indexes and three table reads passed. The unchanged 300s limit failed with a 615.739s gap during a quiet period. The older staging fingerprints matched but are not a reference captured at that target. Keep the failed limit. Obtain a fresh source-bound recovery rehearsal with an independently confirmed reference commit, table digests and release service readiness.",
-        "A fresh staging-only EU restore used the most recent eligible scheduled physical backup. The independently fingerprinted source had 36 user rows and zero orders and invoices. Two synthetic PostgreSQL WAL markers bracketed a quiet snapshot without application data writes. Recovery included the confirmed transaction at 17:18:02.380851 UTC and stopped before the 17:18:03.688700 UTC commit. Replay was 0.168148s before the requested point with 0s loss against the confirmed commit. Database recovery including native integrity checks took 69.528s. All three table fingerprints matched. Keep the separate failed historical 615.739s exercise. Application RTO, nonempty financial tables, exact release topology and the independent rehearsal remain open."
+        "A fresh staging-only EU restore used the most recent eligible scheduled physical backup. The independently fingerprinted source had 36 user rows and zero orders and invoices. Two synthetic PostgreSQL WAL markers bracketed a quiet snapshot without application data writes. Recovery included the confirmed transaction at 17:18:02.380851 UTC and stopped before the 17:18:03.688700 UTC commit. Replay was 0.168148s before the requested point with 0s loss against the confirmed commit. Database recovery including native integrity checks took 69.528s. All three table fingerprints matched. Keep the separate failed historical 615.739s exercise. Application RTO, nonempty financial tables, exact release topology and the independent rehearsal remain open.",
+        "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents. Expand the staging filesystem by at least 25 GiB, verify the PostgreSQL mount, load the two disk rules and verify at least 20% available capacity with healthy fresh samples. No release or disk changes were performed."
       ],
       "owner": null,
       "depends_on": [],
@@ -11657,6 +11658,26 @@
             "path": "/Users/majid/.local/state/barghsa-manual-batches/release-0.6-runtime-dec24/validate-commit-rehearsal.py",
             "sha256": "aa80247c1bd63d275fa1b24d85b1857c9c337adb19be4a5047b2bb10aac7c3ab"
           }
+        },
+        "staging_capacity_admission": {
+          "base_commit": "bfb4bc3c93ae095594510e0c59b0b87f3c477e89",
+          "source_evidence": [
+            {
+              "path": "deploy/staging/deploy.sh",
+              "sha256": "1ff70dfcf4783fb9582812fd76ff20371ce96e2f6ddd70751ccf1a49a13e2c7f"
+            },
+            {
+              "path": "deploy/staging/test_notify_release.py",
+              "sha256": "0b196cad2f89b0d605e79341dcb70649f7f42a12a061f3819e83b0433e4ebf68"
+            },
+            {
+              "path": "docs/runbooks/postgresql-backup.md",
+              "sha256": "96f571c25f3b1dac377b59a502d827a1dbaaa4487a9b8c61a4154e8ba8eef290"
+            }
+          ],
+          "checks": [
+            "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents."
+          ]
         }
       }
     },
@@ -416324,7 +416345,7 @@
             3019722176026983,
             1256540299604531,
             2882020909847356,
-            1680424996333195,
+            4301804882004875,
             4306434327613320,
             1870514664343367,
             1364273028583396,
@@ -416337,7 +416358,8 @@
             2613069397589751,
             3117346144747408,
             2735027659590750,
-            3231685827857745
+            3231685827857745,
+            2909995939574893
           ],
           "source_renewals": [
             3917151634109845,
@@ -416345,7 +416367,8 @@
             2178439636893343,
             2985304908873820,
             977702906056488,
-            4307345204251557
+            4307345204251557,
+            1681830780214143
           ]
         },
         "exact_hosted_checkpoint": {
@@ -426372,7 +426395,7 @@
           "kind": "native_verification",
           "base_commit": "b15ebc3a996dfe026e10515d0ea5e01706308149",
           "source_evidence": [
-            1680424996333195,
+            4301804882004875,
             4306434327613320,
             4196705158078792,
             1870514664343367,
@@ -426382,11 +426405,13 @@
           "checks": [
             3585885065300926,
             3074877315116874,
-            4458929344129024
+            4458929344129024,
+            2909995939574893
           ],
           "source_renewals": [
             2151685327028375,
-            4420314386056221
+            4420314386056221,
+            1681830780214143
           ]
         },
         "staging_active_database_migration_rehearsal": {
@@ -430998,7 +431023,7 @@
             188325386941703,
             3719988716092036,
             2232861611025621,
-            1680424996333195,
+            4301804882004875,
             680981381061175,
             414161154840126
           ],
@@ -431010,7 +431035,8 @@
             161286708135146,
             469424028647510,
             2735027659590750,
-            4344640302012483
+            4344640302012483,
+            2909995939574893
           ],
           "source_renewals": [
             3538430675736236,
@@ -431066,7 +431092,8 @@
             4168174308691627,
             1568073807458835,
             1106167560489980,
-            3785368486215013
+            3785368486215013,
+            1681830780214143
           ]
         }
       }
@@ -434868,8 +434895,8 @@
           "source_evidence": [
             746745553962495,
             2207571424595933,
-            1680424996333195,
-            2211072514436837,
+            4301804882004875,
+            590950463305351,
             3192154593406260,
             2384360727376038,
             563888748144449,
@@ -434918,7 +434945,8 @@
             512071536045839,
             4241975284569437,
             77939619947518,
-            1678515626095705
+            1678515626095705,
+            2909995939574893
           ],
           "source_renewals": [
             3723168532346971,
@@ -435052,7 +435080,8 @@
             4018870264738996,
             3596202757358328,
             2755183945257549,
-            3639648645139724
+            3639648645139724,
+            1026909639867697
           ]
         }
       }
@@ -436900,7 +436929,7 @@
             1225596886225839,
             1599047804612857,
             912713385575125,
-            1680424996333195,
+            4301804882004875,
             2485658752816053,
             2598836337286407,
             876284429132128,
@@ -436917,7 +436946,8 @@
             3117346144747408,
             2735027659590750,
             3231685827857745,
-            1662127331976156
+            1662127331976156,
+            2909995939574893
           ],
           "limitations": [
             "The native log proof used disposable metadata-only app and web images on the staging host. Check full candidate image identity and Docker log details after the accepted release is deployed.",
@@ -436977,7 +437007,8 @@
             2985304908873820,
             977702906056488,
             4307345204251557,
-            2166318517763684
+            2166318517763684,
+            1681830780214143
           ]
         }
       }
@@ -602090,12 +602121,13 @@
             3528128181697873,
             3278542200072997,
             161286708135146,
-            4130285963748962
+            4130285963748962,
+            2909995939574893
           ],
           "source_evidence": [
             2235556992526387,
             4306434327613320,
-            2211072514436837,
+            590950463305351,
             1870514664343367
           ],
           "limitation": "No real message sent by this planning task. Actual deployment/delivery remains a release receipt, not a mock-test claim.",
@@ -602133,7 +602165,8 @@
             746929167541550,
             3734989252994684,
             4385682974065792,
-            3144948353375356
+            3144948353375356,
+            3921835939317601
           ]
         },
         "batches": [
@@ -607948,7 +607981,7 @@
             545918966277009,
             3040137701197500,
             912713385575125,
-            1680424996333195,
+            4301804882004875,
             3667823558989007,
             2235556992526387,
             4306434327613320,
@@ -608321,7 +608354,8 @@
             4235972727092956,
             1916872404072325,
             3708090904206369,
-            2002907681308945
+            2002907681308945,
+            2909995939574893
           ],
           "limitations": [],
           "operational_limits": [
@@ -609031,7 +609065,8 @@
             1865736296080071,
             2237868441633492,
             1971977415273289,
-            3903078622694415
+            3903078622694415,
+            1681830780214143
           ],
           "presentation_renewals": [
             {
@@ -610125,7 +610160,7 @@
             545918966277009,
             3040137701197500,
             912713385575125,
-            1680424996333195,
+            4301804882004875,
             3667823558989007,
             2235556992526387,
             4306434327613320,
@@ -610493,7 +610528,8 @@
             4235972727092956,
             1916872404072325,
             3708090904206369,
-            2002907681308945
+            2002907681308945,
+            2909995939574893
           ],
           "limitations": [
             "Current staging is v0.3.0/2ac708c11225a1239156787cddfdd3ab094fb8f8, API/web/worker healthy and Redis/object storage readiness verified. After effective v0.4.0 criteria are accepted, deploy its immutable candidate and verify actual AI routing, slot isolation and notification/storage operations. Earlier v0.1.29/forced-TLS warning description is stale and does not dispatch a rebuild.",
@@ -611107,7 +611143,8 @@
             1865736296080071,
             2237868441633492,
             1971977415273289,
-            3538294038487515
+            3538294038487515,
+            1681830780214143
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -614520,7 +614557,8 @@
         "Restored the prior native browser workflow after reviewing the Docker socket mount and host networking. GitHub run 44819179728 is evidence for the historical wrapper. The restored workflow requires fresh scheduled results.",
         "Added a regression check for the restored native nightly runner. Browser build and shard checkouts now disable credential persistence. Keep the original dependency-install and scheduled delivery gates.",
         "December 24 staging readback found 5.71% space available on the PostgreSQL mount, below the 20% warning threshold. The authenticated disk scrape matched the host. The live seven-rule deployment loaded no capacity alerts, with zero disk receipts. Retain recovery images and volumes. Restore headroom before disk-intensive cutovers, then verify owner-approved firing, recovery and receipt delivery against the deployed candidate.",
-        "December 24 capacity recheck on staging showed 4.4 GiB available on the 77 GiB Docker and PostgreSQL filesystem, 95% utilization, with zero free LVM extents. Docker estimated 3.681 GB in reclaimable image data and 271 MB in build cache. Even reclaiming both would miss the 20% threshold. The operator needs at least 25 GiB additional storage for safe working room. Confirm device identity and an active off-host recovery point before extending storage. Verify headroom, disk rules and alert receipts before intensive rehearsal. Keep the retained volumes and rollback images."
+        "December 24 capacity recheck on staging showed 4.4 GiB available on the 77 GiB Docker and PostgreSQL filesystem, 95% utilization, with zero free LVM extents. Docker estimated 3.681 GB in reclaimable image data and 271 MB in build cache. Even reclaiming both would miss the 20% threshold. The operator needs at least 25 GiB additional storage for safe working room. Confirm device identity and an active off-host recovery point before extending storage. Verify headroom, disk rules and alert receipts before intensive rehearsal. Keep the retained volumes and rollback images.",
+        "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents. Expand the staging filesystem by at least 25 GiB, verify the PostgreSQL mount, load the two disk rules and verify at least 20% available capacity with healthy fresh samples. No release or disk changes were performed."
       ],
       "owner": null,
       "depends_on": [],
@@ -615486,6 +615524,26 @@
           "checks": [
             "Five isolated disk preflight cases and 63 staging release cases including those five passed. The live staging command exited 1 as required. Storage expansion, rule activation, recovery and delivery remain necessary."
           ]
+        },
+        "staging_capacity_admission": {
+          "base_commit": "bfb4bc3c93ae095594510e0c59b0b87f3c477e89",
+          "source_evidence": [
+            {
+              "path": "deploy/staging/deploy.sh",
+              "sha256": "1ff70dfcf4783fb9582812fd76ff20371ce96e2f6ddd70751ccf1a49a13e2c7f"
+            },
+            {
+              "path": "deploy/staging/test_notify_release.py",
+              "sha256": "0b196cad2f89b0d605e79341dcb70649f7f42a12a061f3819e83b0433e4ebf68"
+            },
+            {
+              "path": "docs/runbooks/postgresql-backup.md",
+              "sha256": "96f571c25f3b1dac377b59a502d827a1dbaaa4487a9b8c61a4154e8ba8eef290"
+            }
+          ],
+          "checks": [
+            "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents."
+          ]
         }
       }
     },
@@ -615567,7 +615625,8 @@
         "The exact f7c488e16 Linux amd64 app and web passed a paired recovery exercise through the versioned EU staging store in 56.234 seconds. Read both pinned EU versions after deleting the local source volume and archive. Recovered exact configuration and two versioned object payloads with their tags, then replayed the encrypted physical PostgreSQL backup and WAL through the confirmed checkpoint. Database RPO was 0.000 seconds. The confirmed after-base commit survived and the later commit was absent. The same recovered state passed 11 HTTPS checks, including the default profile, wallet, all four owned services and logout revocation. Invoice, payment, refund and service identity readbacks were unchanged. The exact frozen release, protected production-equivalent topology and alert receipts remain open.",
         "The compiled API passed one isolated no-funds wallet checkout through the official ZarinPal sandbox, including exact initiation replay, read-only callback, CSRF rejection and one idempotent credit. Verified the same reference from staging over TLS with provider code 101. The exact deployed candidate and controlled staging provider and anomaly checks remain open.",
         "The retained live v0.5.1 scanner pulled daily database 28188 from the approved EU mirror on its normal cycle. ClamD reloaded it, then four further staging checks reported it current. All three database archives and their detached signatures matched the mirror byte for byte, and the running scanner verified all three vendor signatures. Verify the exact v0.6.0 application and signature-age firing and recovery receipts after deployment.",
-        "Rehearsed the active metrics archive configuration recovery through the existing encrypted EU store. The staged verifier restored the archive scrape file and protected environment alongside the prior configuration and compared the complete independent fingerprint inventory. The accepted topology and separate recovery/monitoring gates remain."
+        "Rehearsed the active metrics archive configuration recovery through the existing encrypted EU store. The staged verifier restored the archive scrape file and protected environment alongside the prior configuration and compared the complete independent fingerprint inventory. The accepted topology and separate recovery/monitoring gates remain.",
+        "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents. Expand the staging filesystem by at least 25 GiB, verify the PostgreSQL mount, load the two disk rules and verify at least 20% available capacity with healthy fresh samples. No release or disk changes were performed."
       ],
       "owner": null,
       "depends_on": [],
@@ -615798,6 +615857,26 @@
           "verified_database_seconds": 8,
           "verified_application_seconds": 99,
           "checked_commit_rpo_seconds": 0
+        },
+        "staging_capacity_admission": {
+          "base_commit": "bfb4bc3c93ae095594510e0c59b0b87f3c477e89",
+          "source_evidence": [
+            {
+              "path": "deploy/staging/deploy.sh",
+              "sha256": "1ff70dfcf4783fb9582812fd76ff20371ce96e2f6ddd70751ccf1a49a13e2c7f"
+            },
+            {
+              "path": "deploy/staging/test_notify_release.py",
+              "sha256": "0b196cad2f89b0d605e79341dcb70649f7f42a12a061f3819e83b0433e4ebf68"
+            },
+            {
+              "path": "docs/runbooks/postgresql-backup.md",
+              "sha256": "96f571c25f3b1dac377b59a502d827a1dbaaa4487a9b8c61a4154e8ba8eef290"
+            }
+          ],
+          "checks": [
+            "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents."
+          ]
         }
       },
       "blocker": "The owner designated the temporary staging/EU rehearsal and its exact candidate passed isolated startup, payment and WAL recovery. The frozen release still requires live storage retention and signed callback evidence, approved monitoring delivery receipts and final rollout configuration. A production merchant remains required for real settlement."
@@ -830196,6 +830275,7 @@
       "3700808238309276": "The newest report correctly flagged both unapproved Ubuntu Noble 8.19 package identities. Exact package dispositions, final strict image verification and rights and delivery evidence remain required under T-05.03.04 and R-05.02.",
       "2375916005829523": "GitHub Actions run 44649101982 succeeded at b15ebc3a9. All five dispatched build scopes emitted CycloneDX inventories. Each report hash, SBOM hash, named image and embedded immutable image ID matched the downloaded scan and inventory. The six deployment tests included rejecting changed scan or SBOM evidence and rejecting a protected rollout without its live matching runtime receipt.",
       "4015932504065620": "The retained signed SeaweedFS image has its own exact SBOM and source-and-notice archive and passed the strict objectstore check. Exact final-image scan, publication, distribution and staging receipts remain required by R-05.02, R-05.03 and the release gates.",
+      "2909995939574893": "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents.",
       "1999288664670832": "The exact f7c488e16 hosted check verified 2181 files with the configured Semgrep rules and retained a redacted scan of the complete Git history. Semgrep recorded zero findings or scan errors. Gitleaks reported zero unexcluded findings. The PNPM audit found zero High and Critical dependencies.",
       "4316492052598954": "All five container image receipts, vulnerability reports and bound SBOM checksums match the exact hosted build. Container scanning reported zero High and Critical findings. The unchanged CI and scanner policy executed the full strict checks in run 44597706568.",
       "2114980219699119": "The scanner configuration remains enabled for both pull requests and protected direct main updates. The final release requires strict license enforcement and distribution evidence under T-05.03.04 and R-05.02. The two new Ubuntu package versions remain pending exact disposition.",
@@ -845297,9 +845377,9 @@
         "path": "deploy/staging/Dockerfile.postgres",
         "sha256": "96ab21e4e52f225b37cbac044190fa769e53916411af8e934675720477a83ca7"
       },
-      "1680424996333195": {
+      "4301804882004875": {
         "path": "deploy/staging/deploy.sh",
-        "sha256": "4a42c59f77692aa3f77277cc5dd001a404f0e92f660e0e035759fc475950c8f0"
+        "sha256": "1ff70dfcf4783fb9582812fd76ff20371ce96e2f6ddd70751ccf1a49a13e2c7f"
       },
       "4306434327613320": {
         "path": "deploy/staging/release-queue.py",
@@ -846265,9 +846345,9 @@
         "path": "packages/shared/src/error-reporting.ts",
         "sha256": "412325c09735fa2eef75aba066ba97f3c84db7942fad442f5cd0c2edd957c923"
       },
-      "2211072514436837": {
+      "590950463305351": {
         "path": "deploy/staging/test_notify_release.py",
-        "sha256": "73b94b01858adc9d37c31a486b364d34a4fb39e5a1b3fba9bb912b919aaf5450"
+        "sha256": "0b196cad2f89b0d605e79341dcb70649f7f42a12a061f3819e83b0433e4ebf68"
       },
       "157293548590170": {
         "path": "apps/api/src/maintenance/maintenance.service.ts",
@@ -878476,6 +878556,14 @@
         ],
         "scope": "Both PostgreSQL images inherit the rebuilt gosu helper. The pinned Go 1.27.5 Bookworm toolchain keeps GOTOOLCHAIN local, the gosu source and runtime entry points intact. Upstream LICENSE and PATENTS match the shipped notice digests. The fallback accepts the additional exact version only with verified notices and rejects an unknown newer version. All 12 license cases passed. The 52 owner-delegated patch dispositions each match a prior package, distro, architecture, scope and reported license set in the digest-verified SBOM archive 17784306526. Final hosted scans, exact notices and distribution obligations remain separate."
       },
+      "1681830780214143": {
+        "batch": "staging-capacity-admission",
+        "base_commit": "bfb4bc3c93ae095594510e0c59b0b87f3c477e89",
+        "paths": [
+          "deploy/staging/deploy.sh"
+        ],
+        "scope": "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents."
+      },
       "1356482214862201": {
         "batch": "release-0.6-environment-indicator",
         "base_commit": "edc967b386d310bdcbdce91fec06f501c0d0c47d",
@@ -883629,6 +883717,15 @@
           "deploy/staging/test_notify_release.py"
         ],
         "scope": "Scoped renewal covers the first-announcement staging readiness and running-image readback. The existing checked migration, image receipts, Telegram idempotency and rollback paths retain their previous checks. The complete related fixtures passed."
+      },
+      "1026909639867697": {
+        "batch": "staging-capacity-admission",
+        "base_commit": "bfb4bc3c93ae095594510e0c59b0b87f3c477e89",
+        "paths": [
+          "deploy/staging/deploy.sh",
+          "deploy/staging/test_notify_release.py"
+        ],
+        "scope": "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents."
       },
       "1649748738513350": {
         "batch": "release-0.6-reconciliation-review",
@@ -891753,6 +891850,14 @@
           "deploy/staging/test_release_queue.py"
         ],
         "scope": "The staging queue validates the written review reference already emitted by the strict license audit. The fix covers application bundles and retained image receipts. All 30 queue, 21 rollback and 11 license-audit tests passed."
+      },
+      "3921835939317601": {
+        "batch": "staging-capacity-admission",
+        "base_commit": "bfb4bc3c93ae095594510e0c59b0b87f3c477e89",
+        "paths": [
+          "deploy/staging/test_notify_release.py"
+        ],
+        "scope": "The staging worker now runs the candidate disk and rule check after backup protection and before image work on v0.6.0 and later. ShellCheck, shell syntax, five disk checks and the deployment harness passed. Simulated low space stopped both the local build and prebuilt image paths before transfers, migration, deployment or notification. The read-only staging check returned 4,658,053,120 available bytes of 81,839,546,368 (5.69%), and both required disk rules were absent or ambiguous. The volume group has 0 free extents."
       },
       "1216374754964730": {
         "batch": "release-0.5-expanded-verification-settings",

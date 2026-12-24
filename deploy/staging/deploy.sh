@@ -30,6 +30,8 @@ release_flag=''
 if [[ ! "$version" =~ ^0\.[0-5]\. ]]; then
   release_flag=' --require-protected-backup'
   ssh "${ssh_args[@]}" "$remote" 'bash -s -- --check-protected-backup' < deploy/staging/release.sh
+  # Hold the transfer when the database volume or its monitoring is unhealthy.
+  ssh "${ssh_args[@]}" "$remote" 'python3 -I -' < deploy/staging/check-postgres-disk.py
 fi
 if [[ -n "$bundle_dir" ]]; then
   bundle=$(python3 deploy/staging/release-queue.py verify-image-bundle "$bundle_dir" "$commit" "$bundle_manifest_sha")

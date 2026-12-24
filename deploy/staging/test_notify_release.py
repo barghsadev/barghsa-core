@@ -362,7 +362,7 @@ class ReleaseNotificationTests(unittest.TestCase):
         # Execute the real deployment script against subprocess stubs, with no network or Docker writes.
         staging = self.root / "deploy/staging"
         staging.mkdir(parents=True)
-        for script in ("deploy.sh", "build-postgres-image.sh", "release-queue.py", "release.sh", "install-nginx.sh"):
+        for script in ("deploy.sh", "check-postgres-disk.py", "build-postgres-image.sh", "release-queue.py", "release.sh", "install-nginx.sh"):
             shutil.copy(Path(__file__).with_name(script), staging / script)
         bins = self.root / "bin"
         bins.mkdir()
@@ -436,6 +436,11 @@ elif name=='ssh' and args[-1]=='bash -s -- --check-protected-backup':
     assert sys.stdin.buffer.read()==pathlib.Path('deploy/staging/release.sh').read_bytes()
     if os.environ.get('DISPOSABLE_MILESTONE'):
         print('Staging milestone requires non-disposable storage and encrypted WAL archiving', file=sys.stderr)
+        sys.exit(1)
+elif name=='ssh' and args[-1]=='python3 -I -':
+    assert sys.stdin.buffer.read()==pathlib.Path('deploy/staging/check-postgres-disk.py').read_bytes()
+    if os.environ.get('FAIL_DISK'):
+        print('{"problems":["low_space"]}')
         sys.exit(1)
 elif name=='ssh' and args[-1]=='gzip -d | docker load': sys.stdin.buffer.read()
 elif name=='ssh' and args[-1]=='mktemp -d /tmp/barghsa-staging-nginx.XXXXXXXX':
@@ -518,11 +523,11 @@ elif name=='ssh' and args[-1].startswith('/usr/local/sbin/barghsa-staging-releas
             "FAIL_ACCEPTANCE", "FAIL_READINESS", "FAIL_PREFLIGHT", "FAIL_SCAN", "FAIL_LICENSE", "FAIL_RELEASE", "MISSING_IMAGES", "WRONG_IMAGES", "MISSING_BACKUP", "MISSING_SCANNER", None,
             "INVALID_RETAINED_ID", "WRONG_RETAINED_ID", "ABSENT_RETAINED_EVIDENCE", "WRONG_RETAINED_EVIDENCE",
             "CHANGE_RETAINED_AFTER_TRANSFER", "FAIL_RETAINED_LICENSE", "CHANGE_RETAINED_LICENSE_AFTER_TRANSFER",
-            "DISPOSABLE_MILESTONE", "RUNTIME_BECAME_DISPOSABLE", "DISPOSABLE_RECEIPT", "FAIL_NGINX_INSTALL",
+            "DISPOSABLE_MILESTONE", "FAIL_DISK", "RUNTIME_BECAME_DISPOSABLE", "DISPOSABLE_RECEIPT", "FAIL_NGINX_INSTALL",
             "FAIL_LIVE_RUNTIME",
         )]
         for failure, fresh, prebuilt in [*scenarios, (None, True, False), ("FAIL_LICENSE", True, False), (None, False, True),
-                                        ("CORRUPT_TRANSFER", False, True), ("FAIL_RETAINED_LICENSE", False, True)]:
+                                        ("CORRUPT_TRANSFER", False, True), ("FAIL_DISK", False, True), ("FAIL_RETAINED_LICENSE", False, True)]:
             with self.subTest(failure=failure, fresh=fresh, prebuilt=prebuilt):
                 log.unlink(missing_ok=True)
                 receipt = self.root / "runtime-images.json"
@@ -556,6 +561,14 @@ elif name=='ssh' and args[-1].startswith('/usr/local/sbin/barghsa-staging-releas
                 self.assertEqual(len(sends), 0 if failure else 1, result.stderr)
                 self.assertEqual(result.returncode, 1 if failure else 0, result.stderr)
                 self.assertEqual(receipt.exists(), failure in (None, "FAIL_LIVE_RUNTIME") and not fresh)
+                capacity = [line for line in calls if line.startswith("ssh ") and line.endswith(" python3 -I -")]
+                if failure in {"FAIL_ACCEPTANCE", "FAIL_READINESS", "FAIL_PREFLIGHT", "DISPOSABLE_MILESTONE"}:
+                    self.assertEqual(capacity, [])
+                else:
+                    self.assertEqual(len(capacity), 1)
+                    gate_index = calls.index(capacity[0])
+                    self.assertTrue(calls[gate_index - 1].endswith("bash -s -- --check-protected-backup"))
+                    self.assertFalse(any(line.startswith(("docker ", "scp ", "scan-runtime ")) for line in calls[:gate_index]))
                 if failure == "FAIL_LIVE_RUNTIME":
                     self.assertTrue(any('release-queue.py verify-live-runtime' in line for line in calls))
                 if not failure:
@@ -618,6 +631,10 @@ elif name=='ssh' and args[-1].startswith('/usr/local/sbin/barghsa-staging-releas
                     self.assertIn("requires non-disposable storage and encrypted WAL archiving", result.stderr)
                     self.assertEqual(len([line for line in calls if line.startswith("ssh ")]), 1)
                     self.assertTrue(calls[-1].endswith("bash -s -- --check-protected-backup"))
+                    self.assertFalse(any(line.startswith(("docker ", "scp ", "scan-runtime ")) for line in calls))
+                elif failure == "FAIL_DISK":
+                    self.assertIn("low_space", result.stdout)
+                    self.assertEqual(calls[-1], capacity[0])
                     self.assertFalse(any(line.startswith(("docker ", "scp ", "scan-runtime ")) for line in calls))
                 elif failure == "RUNTIME_BECAME_DISPOSABLE":
                     self.assertIn("requires non-disposable storage and encrypted WAL archiving", result.stderr)
