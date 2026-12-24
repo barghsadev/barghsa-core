@@ -14561,7 +14561,7 @@
             1963020713207721,
             2485658752816053,
             1479851929840785,
-            3917170407626177,
+            2598836337286407,
             3091509274783048,
             4386475015118142,
             3324927078577734,
@@ -14575,7 +14575,8 @@
             471526129601242,
             1107909716587337,
             1723477422493164,
-            1367705960842513
+            1367705960842513,
+            1662127331976156
           ],
           "limitations": [
             "This accepts the pilot manifest and its disposable operational rehearsal. The S3 sink ran in a separate private container on the same fixture host. Owner-selected off-host storage and measured operational restore, RPO/RTO, timer/alert receipts and final production authorization remain separate requirements."
@@ -14593,7 +14594,8 @@
             2751763189598736,
             3573460487422629,
             2087535122813261,
-            3987132321373861
+            3987132321373861,
+            2166318517763684
           ]
         }
       },
@@ -22885,7 +22887,8 @@
             469424028647510,
             601248659294711,
             2722680406957809,
-            2073211189278961
+            2073211189278961,
+            1662127331976156
           ],
           "source_evidence": [
             4363839482195469,
@@ -22895,7 +22898,7 @@
             3029006399341178,
             912713385575125,
             2485658752816053,
-            3917170407626177,
+            2598836337286407,
             2539970386782704,
             3664960298222868
           ],
@@ -23010,7 +23013,8 @@
             1250914822414554,
             3011263934478573,
             1378384713543063,
-            1835472731239359
+            1835472731239359,
+            2166318517763684
           ]
         }
       }
@@ -102112,7 +102116,7 @@
             4498029475224212,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4152574677516512,
             1136775601272047,
             3889672914548785
@@ -102163,7 +102167,8 @@
             118273939281060,
             1673656991826744,
             611195890319934,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -102276,7 +102281,8 @@
             3582804665102661,
             4328867455045966,
             3285240399835868,
-            3452748045435852
+            3452748045435852,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -103843,7 +103849,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -103971,7 +103977,8 @@
             1673656991826744,
             611195890319934,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -104321,7 +104328,8 @@
             3699042078541639,
             12072138378448,
             3286930500110216,
-            2247030811136150
+            2247030811136150,
+            657589789566190
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -235791,7 +235799,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -235989,7 +235997,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Pure helpers retain exact bigint millisecond duration and threshold arithmetic, decimal display hours/power and bigint line multiplication. Reproduced then fixed endpoint subtraction losing1ms beyond Number safe difference range. Rounded9-place display strings never enter rule decisions or money multiplication.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -236383,7 +236392,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -236564,7 +236574,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -236762,7 +236772,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Strict above-threshold mandatory green rule uses exact cross multiplication and percentage ratios/ceiling integer kWh. Equal threshold, disabled rule, missing/unpriced/inactive green and required green exceeding max return the tested correct outcomes. Existing total/rule calculations preserved.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -237156,7 +237167,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -237337,7 +237349,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -237535,7 +237547,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Positive products validate current min/max without period proration; zero max means unlimited. Exact quantity/price overflow remains rejected. Calculation and real four-product submission cases pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -237929,7 +237942,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -238110,7 +238124,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -238308,7 +238322,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Zero and omitted lines bypass min/orderability checks. Existing core behavior retained and independently enumerated activation compatibility preserves rounded all-green simple compositions with omitted thermal.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -238702,7 +238717,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -238883,7 +238899,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -239081,7 +239097,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Existing submission snapshot freezes unit prices, product limits, per-line VAT source/rate, gift terms/allocation, period and resulting totals. Real order/contract/invoice submission, stale price rejection and revised immutable histories verified in45 HTTP order cases.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -239475,7 +239492,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -239656,7 +239674,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -239854,7 +239872,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Owner-approved versioned app_config design reconciled to exact keys/defaults. Existing independent green modes, finance top-up limit, advanced contract limits and supported active template reference preserve audit actor, previous/new values, versions and update time. Defaults and zero top-up kill switch covered by90 shared and related API cases.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -240248,7 +240267,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -240429,7 +240449,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -240634,7 +240654,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Owner-approved current GET/PUT admin/config endpoints retained with validated green thresholds/percentages, nonnegative top-up limit, contract limit bounds and active supported template reference. Current permission/CSRF/step-up/version chain/audit rollback preserved. Committed OpenAPI unchanged.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -241028,7 +241049,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            3531927242925649
+            3531927242925649,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -241209,7 +241231,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -241407,7 +241429,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Activation now requires existing status/price safety plus at least one integer composition satisfying configured percentage and product min/max. Product rows and limit table are locked before final check, including first limit insertion. Impossible thermal max1/green min=max100 configuration fails400 without config/version/audit mutation; post-permission-lock limit change also fails400. Safety status exposes typed reason, bilingual UI shows it and permits disabling.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -241801,7 +241824,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -241982,7 +242006,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -242180,7 +242204,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Existing locked source-version settings snapshot survives submitted order history. Changed rules invalidate a captured advanced review; submitted settings/pricing remain immutable. Real HTTP submission and replay cases retain original snapshots.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -242574,7 +242599,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -242755,7 +242781,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -242953,7 +242979,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Both simple and advanced quote/submission modes consume one existing validateOrderComposition through ElectricityCalculationService, including availability/positive price, limits, exact period/rule and detailed errors. No separate validation engine added.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -243347,7 +243374,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -243528,7 +243556,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -243726,7 +243754,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Simple composition preserves requested total: required green is ceiling quantity times share; thermal is remainder. Exact101=96+5 case and green max4 conflict preserved.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -244120,7 +244149,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -244301,7 +244331,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -244499,7 +244529,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Advanced mandatory green derives only from thermal and cannot be directly edited while enabled. Disabled rules permit independent green selection. Exact thermal100 derives green5; unrelated free-market line retained. API bundle and frontend cases pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -244893,7 +244924,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -245075,7 +245107,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -245275,7 +245307,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Known product min/max errors retain required/allowed quantities and localized product labels; simple and advanced components block checkout on exact conflict. New activation warning is localized and unknown reasons remain rejected. Existing percentages are never silently changed.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -245669,7 +245702,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -245850,7 +245884,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -246048,7 +246082,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Existing five period helpers return half-open remaining/full Iran Jalali month and Saturday week ranges. Current ranges start at copied now; future ranges cover full required period. Current/future boundaries and invalid instants verified.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -246442,7 +246477,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -246623,7 +246659,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -246821,7 +246857,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Existing tests cover leap30-day Esfand, regular29-day Esfand, full31-day Farvardin and regular30-day autumn month, with exact expected UTC boundaries.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -247215,7 +247252,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -247396,7 +247434,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -247594,7 +247632,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Current week starts at actual now; next Saturday boundary is Iran-local midnight, even when now is Saturday. Account display zone never changes service period calculation. Existing source unchanged.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -247988,7 +248027,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -248169,7 +248209,7 @@
             1043746788745923,
             1551000081599307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -248367,7 +248407,8 @@
             554227731357372,
             118273939281060,
             4344640302012483,
-            611195890319934
+            611195890319934,
+            1662127331976156
           ],
           "criterion_result": "Current month starts at now and ends at first next Jalali month instant; next month spans two consecutive month starts. Leap/year and month lengths verified in exact boundary cases.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/electricity-foundations-acceptance",
@@ -248761,7 +248802,8 @@
             3850211524739063,
             4371723392898359,
             3785368486215013,
-            479525776827677
+            479525776827677,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -248918,7 +248960,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -249086,7 +249128,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing period-type control offers weekly/monthly and restricts the appropriate server-owned selection list; browser navigation and safe restoration verified.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -249478,7 +249521,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -249650,7 +249694,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -249818,7 +249862,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Current/next Jalali month labels and dual Persian/Gregorian dates use Iran timezone. The date-only end subtracts1ms from the half-open boundary, preserving the exact covered last day. Backend period helpers and current browser flow verified.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -250210,7 +250255,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -250382,7 +250428,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -250550,7 +250596,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Current/next/week-after-next options are the only weekly choices. Server Iran Saturday boundaries and remaining-current-week semantics retained. Date-only labels show covered Saturday–Friday dates for full weeks.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -250942,7 +250989,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -251789,7 +251837,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -251957,7 +252005,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing suggestion uses distinct valid hourly samples and average hourly consumption times selected exact period hours, rounded to editable positive integer kWh. Source/lookback/timestamp/sampled-hours/coverage returned. Real authenticated local provider returns504 for two hourly samples averaging3 over168 hours.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -252349,7 +252398,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -252522,7 +252572,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -252690,7 +252740,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing UI labels the value as an estimate, provides editable use-estimate action, meaningful localized bill-data source label, lookback/time stamps, coverage and estimate disclaimer. Account timezone display and fallback covered by source and browser cases.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -253082,7 +253133,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -253254,7 +253306,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -253422,7 +253474,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Unconfigured/auth-error/timeout/no-data/provider circuit failure leaves manual quantity available. Current real HTTP timeout/auth/no-data and restored unconfigured-order caller pass; available responses are reauthorized after the provider wait.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -253814,7 +253867,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -253986,7 +254040,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -254159,7 +254213,8 @@
             3028992748906384,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Simple wizard selects only thermal and validates a positive localized integer quantity. Authoritative composed thermal/green min/max conflicts block preview/submission; zero-line exemptions retained. Blurred correction and field focus verified.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -254551,7 +254606,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -254723,7 +254779,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -254891,7 +254947,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing simple preview accepts profile/period/quantity/applied gift and returns exact duration/power, rule flag, authoritative thermal/green quantities, unit prices, discounts, per-line VAT and totals plus immutable review digest. Required green quantity is exposed by the green line. Backend recalculation governs submission.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -255283,7 +255340,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -255456,7 +255514,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -255624,7 +255682,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Preview and final financial summaries render each supplied product line and bundle totals with mandatory-green disclosure. Exact line subtotal/discount/VAT/total and unknown-error fallback retained.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -256016,7 +256075,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -256191,7 +256251,7 @@
             2175258437383303,
             185599542443307,
             112272704297055,
-            719356110254082,
+            548994038085075,
             2579195448190300,
             3773300789630156,
             299175292286973,
@@ -256381,7 +256441,8 @@
             130377643695149,
             2115513165263590,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Separate Apply action changes the applied code and triggers authoritative quote validation; unapplied edits block advancing. Submission revalidates and redeems in the same transaction; matching-category discounts and once-only redemption retained.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -256778,7 +256839,8 @@
             1638215750896141,
             4002091612552059,
             1779266922356528,
-            3883745010693985
+            3883745010693985,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -256950,7 +257012,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -257118,7 +257180,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing real-PG submission requires authorized legal/verified profile and terms as configured, locks current actor/profile/settings/products/gift, recomputes period/composition/price, verifies review hash, creates one order/contract/invoice/line set and snapshots/audit/receipt atomically. Foreign/stale price/gift/invalid product rejection rolls back; original sources/runtime modules unchanged.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -257510,7 +257573,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -258356,7 +258420,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -258524,7 +258588,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing revisioned line table has UUIDv7 identity, order/product restrictive FKs, positive quantity/price/nonnegative total and order/revision/product uniqueness. Real four-product submission/revisions and integer snapshots verified in retained current-boundary evidence.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -258916,7 +258981,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -259088,7 +259154,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -259256,7 +259322,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing electricity_contracts links one generated UUIDv7 relation to each order and Contracts record, with constrained draft/active/completed/cancelled status and unique order/contract references. Submission and payment/acceptance activation journey verified.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -259648,7 +259715,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -259820,7 +259888,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -259988,7 +260056,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Required UUID idempotency key binds actor and request hash. Same-user and same-profile locking serialize retries; recorded response returns the exact original order/contract/invoice without new writes. Conflicting request data is denied.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -260380,7 +260449,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -260552,7 +260622,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -260720,7 +260790,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Simple request schema accepts totalKwh and period, rejecting advanced start/end/product quantity composition or unknown fields. Backend composes thermal with required green; customer cannot supply arbitrary products.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -261112,7 +261183,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -261284,7 +261356,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -261454,7 +261526,8 @@
             1712074548309230,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing step1 displays the correct weekly/monthly period choices and Iran-local dual-calendar dates. Scope changes and malformed restoration cannot advance with obsolete choices.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -261846,7 +261919,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -262018,7 +262092,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -262186,7 +262260,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing step2 supports validated manual quantity or optional disclosed bill suggestion; missing data and provider failures never force an estimate or clear input.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -262578,7 +262653,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -262750,7 +262826,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -262918,7 +262994,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing step3 shows authoritative thermal/green price components and mandatory composition before any submission; unavailable/invalid preview prevents advance.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -263310,7 +263387,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -263482,7 +263560,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -263657,7 +263735,8 @@
             3234939055225685,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing optional applied gift-code step preserves raw and applied values separately and validates before final review; stale/failed validation preserves editable input.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -264050,7 +264129,8 @@
             3185405735885627,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -264225,7 +264305,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -264395,7 +264475,8 @@
             1712074548309230,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing final review has profile, covered dates, quantities, all financial lines/totals, wallet balance/funding state, configured template preview and cancellation/payment/refund policy. Inputs stay read-only; explicit Submit waits for review code and uses captured digest. Actual operational template provisioning remains a launch gate.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -264787,7 +264868,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -264959,7 +265041,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -265127,7 +265209,8 @@
             2407043200371130,
             554227731357372,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Existing success/detail navigation exposes original order, contract and invoice references and next payment/review action. Paid invoice and customer-accepted contract activate exactly once in the current browser journey.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -265519,7 +265602,8 @@
             1691810531313352,
             3850211524739063,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -265692,7 +265776,7 @@
           "reviewed_sha": "a1b3210f664646b90fc5f879a29e6c3d497e97ab",
           "source_evidence": [
             112272704297055,
-            719356110254082,
+            548994038085075,
             185599542443307,
             199745611393975,
             3773300789630156,
@@ -265880,7 +265964,8 @@
             554227731357372,
             1470278577705326,
             130377643695149,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "criterion_result": "Each completed step saves a scoped server draft and validates its receipt before moving. Raw quantities/gift/address choices survive failures, reload/back/navigation; submission deletes the draft atomically. New-address unsaved changes require save/discard. Current English/Persian Chromium/mobile navigation cases pass.",
           "external_evidence": "/Users/majid/.local/state/barghsa-manual-batches/simple-electricity-acceptance",
@@ -266273,7 +266358,8 @@
             3850211524739063,
             2617393931961483,
             1638215750896141,
-            3740897846975599
+            3740897846975599,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -384912,7 +384998,7 @@
             4498029475224212,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4152574677516512,
             1136775601272047,
             3889672914548785
@@ -384962,7 +385048,8 @@
             118273939281060,
             1673656991826744,
             611195890319934,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -385075,7 +385162,8 @@
             3582804665102661,
             4328867455045966,
             1658742370470616,
-            3452748045435852
+            3452748045435852,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -385238,7 +385326,7 @@
             2610560106954081,
             3767724507594592,
             1670022935980222,
-            4228270384283575,
+            3048119005383899,
             4152574677516512,
             1136775601272047,
             2173206092603262,
@@ -385304,7 +385392,8 @@
             118273939281060,
             1673656991826744,
             611195890319934,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -385417,7 +385506,8 @@
             3582804665102661,
             4328867455045966,
             479525776827677,
-            3452748045435852
+            3452748045435852,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -385582,7 +385672,7 @@
             2610560106954081,
             3767724507594592,
             1670022935980222,
-            4228270384283575,
+            3048119005383899,
             4152574677516512,
             1136775601272047,
             2173206092603262,
@@ -385665,7 +385755,8 @@
             118273939281060,
             1673656991826744,
             611195890319934,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -385778,7 +385869,8 @@
             3582804665102661,
             4328867455045966,
             3285240399835868,
-            3452748045435852
+            3452748045435852,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -385942,7 +386034,7 @@
             2610560106954081,
             3767724507594592,
             1670022935980222,
-            4228270384283575,
+            3048119005383899,
             4152574677516512,
             1136775601272047,
             2173206092603262,
@@ -386008,7 +386100,8 @@
             118273939281060,
             1673656991826744,
             611195890319934,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -386121,7 +386214,8 @@
             3582804665102661,
             4328867455045966,
             479525776827677,
-            3452748045435852
+            3452748045435852,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -389125,7 +389219,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -389178,7 +389272,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -389316,7 +389411,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -389530,7 +389626,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -389591,7 +389687,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -389729,7 +389826,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -389941,7 +390039,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -389994,7 +390092,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -390132,7 +390231,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -390344,7 +390444,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -390410,7 +390510,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -390556,7 +390657,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -390985,7 +391087,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -391038,7 +391140,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -391176,7 +391279,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -391516,7 +391620,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -391650,7 +391754,8 @@
             1673656991826744,
             611195890319934,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [
             "Provision protected CUSTOMER_TELEGRAM credentials after identifying the existing ngrok webhook owner/secret location (already asked once); hand off the callback without disturbing unrelated integration. At the accepted staging release, verify actual customer/profile linking, private Telegram reply/root version, exact provider message receipts and live slot/authority isolation. Local implementation and 127 related cases are accepted; live operations are not certified."
@@ -392008,7 +392113,8 @@
             3699042078541639,
             12072138378448,
             3286930500110216,
-            2247030811136150
+            2247030811136150,
+            657589789566190
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -392375,7 +392481,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -392428,7 +392534,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -392566,7 +392673,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -392777,7 +392885,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -392830,7 +392938,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -392968,7 +393077,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -393180,7 +393290,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -393233,7 +393343,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -393371,7 +393482,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -393584,7 +393696,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -393650,7 +393762,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -393796,7 +393909,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -394007,7 +394121,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -394060,7 +394174,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -394198,7 +394313,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -394409,7 +394525,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -394462,7 +394578,8 @@
             554227731357372,
             4344640302012483,
             1673656991826744,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -394600,7 +394717,8 @@
             2471958412697010,
             3785368486215013,
             3370118850657838,
-            4426670458063496
+            4426670458063496,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -405340,7 +405458,8 @@
       "release": "0.6.0",
       "launch_required": true,
       "remaining": [
-        "Unauthorized storage origins are rejected before network and signed-URL creation, with intentional private routes allowed only by exact protected deployment settings. Broader socket-level DNS/IP controls and production network egress verification remain open."
+        "Unauthorized storage origins are rejected before network and signed-URL creation, with intentional private routes allowed only by exact protected deployment settings. Broader socket-level DNS/IP controls and production network egress verification remain open.",
+        "Both bill providers now reject direct IP literals in production and unsafe or mixed DNS answers at connect time, with dev/test HTTP only on literal loopback. Verify selected staging/launch endpoints and remaining native, SDK and telemetry egress paths with network evidence on the frozen candidate."
       ],
       "owner": null,
       "depends_on": [],
@@ -405606,7 +405725,8 @@
             3370058057813007,
             4403502259269265,
             1955473753658906,
-            4047891314668388
+            4047891314668388,
+            1662127331976156
           ],
           "source_evidence": [
             3386422290614568,
@@ -405616,7 +405736,7 @@
             1510261536384613,
             2274054938536866,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             2180621495743483,
             3149634185469725,
             4152574677516512,
@@ -405628,7 +405748,8 @@
             4279548075037714,
             4068854406608864,
             1543218101388168,
-            4081740886435158
+            4081740886435158,
+            657589789566190
           ]
         }
       }
@@ -412329,12 +412450,13 @@
             1312003817999946,
             2613069397589751,
             3117346144747408,
-            3231685827857745
+            3231685827857745,
+            1662127331976156
           ],
           "source_evidence": [
             746745553962495,
             4100935620291072,
-            719356110254082,
+            548994038085075,
             895406070122255,
             1378005579593971,
             2343187001222335,
@@ -412370,7 +412492,8 @@
             3917151634109845,
             1382402414051747,
             2985304908873820,
-            4307345204251557
+            4307345204251557,
+            4091150864309220
           ]
         }
       }
@@ -413042,11 +413165,12 @@
             4301005815458901,
             2049116337791205,
             4001011493356895,
-            554227731357372
+            554227731357372,
+            1662127331976156
           ],
           "source_evidence": [
             112272704297055,
-            299966428376980,
+            3697060865380432,
             2595527186164645,
             2252338715801892,
             114362905022743,
@@ -413090,7 +413214,8 @@
             2919904586323050,
             2266401269406965,
             611686265221268,
-            2471958412697010
+            2471958412697010,
+            2228052138990792
           ]
         }
       }
@@ -428134,7 +428259,7 @@
             1072985196216351,
             4333719847802498,
             912713385575125,
-            3917170407626177,
+            2598836337286407,
             3243545812460866,
             3698269955091447,
             2043471063609957,
@@ -428153,7 +428278,8 @@
             702985168117205,
             1673656991826744,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [
             "Local HTTPS receiver acknowledgments prove the compiled integration and privacy boundary. The exact staged API and worker events still need live Sentry project readback on the accepted release."
@@ -428230,7 +428356,8 @@
             1277910825709831,
             3651016345207026,
             2632891237325519,
-            2976327624407605
+            2976327624407605,
+            2166318517763684
           ]
         }
       }
@@ -428316,7 +428443,7 @@
             1072985196216351,
             4333719847802498,
             912713385575125,
-            3917170407626177,
+            2598836337286407,
             3243545812460866,
             3698269955091447,
             2043471063609957,
@@ -428335,7 +428462,8 @@
             702985168117205,
             1673656991826744,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [
             "Local HTTPS receiver acknowledgments prove the compiled integration and privacy boundary. The exact staged API and worker events still need live Sentry project readback on the accepted release."
@@ -428412,7 +428540,8 @@
             1277910825709831,
             3651016345207026,
             2632891237325519,
-            2976327624407605
+            2976327624407605,
+            2166318517763684
           ]
         }
       }
@@ -428582,7 +428711,7 @@
             1072985196216351,
             4333719847802498,
             912713385575125,
-            3917170407626177,
+            2598836337286407,
             3243545812460866,
             3698269955091447,
             2043471063609957,
@@ -428610,7 +428739,8 @@
             702985168117205,
             1673656991826744,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "source_renewals": [
             3723168532346971,
@@ -428738,7 +428868,8 @@
             1277910825709831,
             3651016345207026,
             2632891237325519,
-            2976327624407605
+            2976327624407605,
+            2166318517763684
           ]
         }
       }
@@ -430546,7 +430677,7 @@
             912713385575125,
             1680424996333195,
             2485658752816053,
-            3917170407626177,
+            2598836337286407,
             876284429132128,
             3167945269187301
           ],
@@ -430560,7 +430691,8 @@
             2613069397589751,
             3117346144747408,
             2735027659590750,
-            3231685827857745
+            3231685827857745,
+            1662127331976156
           ],
           "limitations": [
             "The native log proof used disposable metadata-only app and web images on the staging host. Check full candidate image identity and Docker log details after the accepted release is deployed.",
@@ -430619,7 +430751,8 @@
             2178439636893343,
             2985304908873820,
             977702906056488,
-            4307345204251557
+            4307345204251557,
+            2166318517763684
           ]
         }
       }
@@ -595660,7 +595793,7 @@
             1354639695651764,
             3069914752726127,
             112272704297055,
-            719356110254082,
+            548994038085075,
             3212811393593194,
             2420493746942369,
             1150565940814729,
@@ -596483,7 +596616,8 @@
             611195890319934,
             1508658150517567,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "evidence_location": "/Users/majid/.local/state/barghsa-manual-batches/staff-order-detail-authority",
@@ -597778,7 +597912,8 @@
             4494487984492812,
             2525752173720434,
             265397763768578,
-            2929681819327806
+            2929681819327806,
+            4091150864309220
           ],
           "presentation_renewals": [
             {
@@ -599007,7 +599142,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -599228,7 +599363,8 @@
             1673656991826744,
             611195890319934,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [],
           "operational_limits": [
@@ -599925,7 +600061,8 @@
             4140674747087757,
             3851196575949123,
             3883631825827690,
-            2823734603882555
+            2823734603882555,
+            657589789566190
           ],
           "presentation_renewals": [
             {
@@ -601161,7 +601298,7 @@
             2274054938536866,
             1670022935980222,
             3767724507594592,
-            4228270384283575,
+            3048119005383899,
             4391755838622546,
             3635778835580717,
             924158183977239,
@@ -601374,7 +601511,8 @@
             1673656991826744,
             611195890319934,
             2635281828984691,
-            729832148113335
+            729832148113335,
+            1662127331976156
           ],
           "limitations": [
             "Current staging is v0.3.0/2ac708c11225a1239156787cddfdd3ab094fb8f8, API/web/worker healthy and Redis/object storage readiness verified. After effective v0.4.0 criteria are accepted, deploy its immutable candidate and verify actual AI routing, slot isolation and notification/storage operations. Earlier v0.1.29/forced-TLS warning description is stale and does not dispatch a rebuild.",
@@ -601975,7 +602113,8 @@
             4140674747087757,
             3851196575949123,
             3883631825827690,
-            3613505156003301
+            3613505156003301,
+            657589789566190
           ],
           "kind": "accepted-live-provider-and-five-knowledge-slot-boundaries",
           "presentation_renewals": [
@@ -818245,6 +818384,7 @@
       "471526129601242": "The first native run found a false healthy result while PostgreSQL was still initializing on a Unix socket. The standalone pg_basebackup diagnostic succeeded after initialization. The pilot now probes TCP so the temporary initialization server cannot satisfy readiness. The first native run and the later early-read restore probe are excluded from passing results.",
       "1107909716587337": "The final native Linux run used the exact Compose overlay and byte-matching backup scripts mounted into the cached PostgreSQL 16.15 proof image. A private disposable CA-verified HTTPS S3 service accepted encrypted WAL and a verified encrypted full backup. The mounted GPG key was readable by postgres and the runtime rejected the HTTP endpoint. A separate socket-only recovery container waited for readiness and read the base backup row plus a distinct post-backup WAL row after promotion. Scratch containers, volume and network were removed.",
       "1723477422493164": "Formatting, Compose resolution and source scope checks passed. In the existing packaging checker only check_compose changes. Previous isolated exact app/worker/web image, non-root runtime, readiness and shutdown evidence remains applicable to those unmodified paths.",
+      "1662127331976156": "A synthetic mixed public and loopback DNS regression reached the previous unguarded transport. Electricity usage and saving verification now reuse the vetted socket-time resolver and admit only HTTPS hostnames outside the explicit local fixture. Unknown environment values fail closed. The transport does not follow redirects, uses separate deadlines, caps bodies at 2 MiB and preserves error categories and independent circuit recovery. Scoped runtime hosts will require approved DNS and egress evidence. Reviewed changed callers and transport. The first resolver mock needed the all-answer type overload. Final build of shared and API, both typechecks, changed lint, format, 39 export checks, 19 shared AI transport/embedding/completion tests and 26 API bill cases passed. Native PostgreSQL 17.9 covered the real loopback HTTP paths including ownership/revocation, timeouts, rejection, fallback and retries.",
       "4018274706414228": "Reviewed the pilot runbook and hybrid ADR against the exact source requirements. They document the 99.5% pilot target without an HA commitment, complete single-host failure, encrypted off-server backup and restore, and separate PostgreSQL and versioned object storage before real payments.",
       "1966908403090285": "Reviewed the commercial topology design for two independent failure domains, N+1 application capacity, managed TLS load balancing, readiness admission, redundant workers, automatic database failover, redundant PgBouncer, private versioned object storage, optional Redis, and rolling rollback boundaries. The documented 99.9% and 60-minute targets require separately measured operational acceptance.",
       "3698983528566620": "Verified each relative Markdown link and section anchor across the three reviewed documents. Changed-file formatting and git diff --check passed. The changes are documentation only.",
@@ -823934,9 +824074,9 @@
         "path": "docker-compose.backup.yml",
         "sha256": "cb5ba903845075a974e4c3c84266ce30447ef509552b6fb93200d2ff34d331fb"
       },
-      "3917170407626177": {
+      "2598836337286407": {
         "path": "docs/deployment.md",
-        "sha256": "b6d3f45ed25f35789aeed1428b46f06622d3e689933c0f3b2807b6fe9718613f"
+        "sha256": "af2482a5092b6d9da095c17a7a8f64e9fb327bedf20e8ba458ac18abf81754d0"
       },
       "4386475015118142": {
         "path": "packages/db/scripts/backup/archive-wal.sh",
@@ -830642,9 +830782,9 @@
         "path": "packages/shared/src/ai-models/embedding.ts",
         "sha256": "f581937a9351e024efb00c8fd001766d5780804b7328b2eca1e12c3f4e704ddb"
       },
-      "4228270384283575": {
+      "3048119005383899": {
         "path": "packages/shared/src/ai-models/guarded-http.ts",
-        "sha256": "975ee8868bed3981f83413aae4540ac0d59c12253744157fa17955104fbc6e6d"
+        "sha256": "0806167034d7f0f8a439534351a75fbc35603220da4e354d4f83df88fb749ed1"
       },
       "779604275726393": {
         "path": "apps/api/src/ai-policies/ai-policies.module.ts",
@@ -833850,9 +833990,9 @@
         "path": "apps/web/src/components/ConsultationFeeReviewSummary.tsx",
         "sha256": "c767033cbebb1d87245764fd21c3fdb5dfd28cd2592d19b03ce49a48939e565f"
       },
-      "719356110254082": {
+      "548994038085075": {
         "path": "apps/api/src/electricity/electricity-bill-data.test.ts",
-        "sha256": "c61f63e6a909d9d4ff2d2ca02d60eee8ab02df1354d327a22675008e6c5a83bd"
+        "sha256": "4fba20adc6a6f522d394e0f2bf11a4c5976c760ad73362953566a9ad7a2b105c"
       },
       "435424427416778": {
         "path": "apps/api/src/electricity/electricity-periods.test.ts",
@@ -835254,6 +835394,10 @@
         "path": "packages/db/src/pgbouncer.integration.test.ts",
         "sha256": "3b10df71f29cb9233acfd8102ad194f75652f54f574d22520bae173cb9269d37"
       },
+      "4228270384283575": {
+        "path": "packages/shared/src/ai-models/guarded-http.ts",
+        "sha256": "975ee8868bed3981f83413aae4540ac0d59c12253744157fa17955104fbc6e6d"
+      },
       "3452132217653756": {
         "path": "packages/shared/src/ai-models/secrets.test.ts",
         "sha256": "77f3b49df1f8624598d45660b5a3325571c206bdb7af12cceba2aea4d25607fb"
@@ -836222,9 +836366,9 @@
         "path": "packages/shared/src/validation/history-query.test.ts",
         "sha256": "c6396cb81461707a0fc30b09402c3665cc9e6719aaa878c15317e45ffaa36393"
       },
-      "299966428376980": {
+      "3697060865380432": {
         "path": "apps/api/src/provider-config/bill-provider-transport.test.ts",
-        "sha256": "15db288b125048b5aba30e543d2805843913fdef26b03321dae86c0efb060d7f"
+        "sha256": "4f95c5e9230590b973310354fa17794896a887871868ecf8b538ec477834bcb3"
       },
       "1412117181171944": {
         "path": "apps/api/src/verification/provider-registry.test.ts",
@@ -843814,6 +843958,14 @@
           "packages/db/scripts/backup/physical_backup.py"
         ],
         "scope": "Source-bound review covers PostgreSQL cluster identity in recovery evidence. The focused production and physical PostgreSQL backup and restore checks passed. The original approval inputs and any requirements outside database recovery retain their prior evidence."
+      },
+      "2166318517763684": {
+        "batch": "release-0.6-bill-provider-socket-guard",
+        "base_commit": "575b2c0851cdb8739bed5b93532a4bd4921572fe",
+        "paths": [
+          "docs/deployment.md"
+        ],
+        "scope": "A synthetic mixed public and loopback DNS regression reached the previous unguarded transport. Electricity usage and saving verification now reuse the vetted socket-time resolver and admit only HTTPS hostnames outside the explicit local fixture. Unknown environment values fail closed. The transport does not follow redirects, uses separate deadlines, caps bodies at 2 MiB and preserves error categories and independent circuit recovery. Scoped runtime hosts will require approved DNS and egress evidence. Reviewed changed callers and transport. The first resolver mock needed the all-answer type overload. Final build of shared and API, both typechecks, changed lint, format, 39 export checks, 19 shared AI transport/embedding/completion tests and 26 API bill cases passed. Native PostgreSQL 17.9 covered the real loopback HTTP paths including ownership/revocation, timeouts, rejection, fallback and retries."
       },
       "1872091724219701": {
         "batch": "release-0.6-operator-log-pseudonyms",
@@ -857127,6 +857279,14 @@
         ],
         "scope": "Command DTO inventory now covers 431 mutation handlers with Nest Body inputs, including 428 declared envelopes. The remaining three are isolated non-command paths: authenticated provider updates and whitelisted browser reports and analytics. Reviewed delegated profile, administration, electricity, upload, document, retention, knowledge, guardrail and configuration parsing. Rules-only edits validate all seven allowed strict rule shapes against the locked policy type. Record signing takes only a session-derived actor and an optional empty command. A generated contract test now requires input metadata for every mutation except the six named external callbacks and telemetry receivers, with separate binary and multipart checks. Verified 466 closed JSON envelopes in 474 routes, plus the PDF and template upload limits. Reviewed 57 changed operations, limited to request bodies. Contract generation, five drift and policy tests, client generation check, types, changed lint, format and diff passed. Local migrated PostgreSQL 17.9 and unit checks: 616 passed in 22 files. The ticket SQL review digest changed for metadata only after verifying identical query source and bound caller identity. Confirm the exact hosted gate, both document suites and multipart uploads using a working MinIO service before final acceptance. A declared contract does not itself enforce behavior."
       },
+      "657589789566190": {
+        "batch": "release-0.6-bill-provider-socket-guard",
+        "base_commit": "575b2c0851cdb8739bed5b93532a4bd4921572fe",
+        "paths": [
+          "packages/shared/src/ai-models/guarded-http.ts"
+        ],
+        "scope": "A synthetic mixed public and loopback DNS regression reached the previous unguarded transport. Electricity usage and saving verification now reuse the vetted socket-time resolver and admit only HTTPS hostnames outside the explicit local fixture. Unknown environment values fail closed. The transport does not follow redirects, uses separate deadlines, caps bodies at 2 MiB and preserves error categories and independent circuit recovery. Scoped runtime hosts will require approved DNS and egress evidence. Reviewed changed callers and transport. The first resolver mock needed the all-answer type overload. Final build of shared and API, both typechecks, changed lint, format, 39 export checks, 19 shared AI transport/embedding/completion tests and 26 API bill cases passed. Native PostgreSQL 17.9 covered the real loopback HTTP paths including ownership/revocation, timeouts, rejection, fallback and retries."
+      },
       "3900355854071944": {
         "batch": "release-0.6-operator-log-pseudonyms",
         "base_commit": "6761df94c30bc4ba3993bd84a778596cc420d122",
@@ -860735,6 +860895,14 @@
           "apps/web/e2e/catalogue-form-fixture.ts"
         ],
         "scope": "v0.6 admin review. Both AI confirmation dialogs expose the existing refresh action and keep captured values and authority checks. Upload expiry warns in both locales about potentially broader defaults. Reviewed the dirty-draft guard, real staff actions, file validation, gift limits, exact catalogue prices, and wait for the actual delivery-window write. Web typecheck, production build, 39 AI page cases, i18n build and 141 checks passed. Chromium 8 and mobile Safari 5 AI cases passed. Native isolated PostgreSQL 17 Chromium ran 27 passing live admin cases with a Persian delivery-window preview failure when both locales saved identical hours. The final shared-database pair passed in English and Persian after seeding distinct hours, checking the preview, HTTP 200, persisted API and reload. Changed-file lint and format passed. Local evidence only."
+      },
+      "4091150864309220": {
+        "batch": "release-0.6-bill-provider-socket-guard",
+        "base_commit": "575b2c0851cdb8739bed5b93532a4bd4921572fe",
+        "paths": [
+          "apps/api/src/electricity/electricity-bill-data.test.ts"
+        ],
+        "scope": "A synthetic mixed public and loopback DNS regression reached the previous unguarded transport. Electricity usage and saving verification now reuse the vetted socket-time resolver and admit only HTTPS hostnames outside the explicit local fixture. Unknown environment values fail closed. The transport does not follow redirects, uses separate deadlines, caps bodies at 2 MiB and preserves error categories and independent circuit recovery. Scoped runtime hosts will require approved DNS and egress evidence. Reviewed changed callers and transport. The first resolver mock needed the all-answer type overload. Final build of shared and API, both typechecks, changed lint, format, 39 export checks, 19 shared AI transport/embedding/completion tests and 26 API bill cases passed. Native PostgreSQL 17.9 covered the real loopback HTTP paths including ownership/revocation, timeouts, rejection, fallback and retries."
       },
       "3531927242925649": {
         "batch": "release-0.6-admin-review-and-live-settings",
@@ -868084,6 +868252,14 @@
           "apps/api/src/verification/provider-registry.ts"
         ],
         "scope": "The verification request now rejects overlong provider IDs and undeclared stub inputs. Unknown providers keep the documented error classification and cease reflecting submitted IDs in response text or verification logs. The only OpenAPI diff adds request bounds and closes the top-level verification payload. Existing configuration, step-up, permissions, retry and adapter outcomes passed their affected checks."
+      },
+      "2228052138990792": {
+        "batch": "release-0.6-bill-provider-socket-guard",
+        "base_commit": "575b2c0851cdb8739bed5b93532a4bd4921572fe",
+        "paths": [
+          "apps/api/src/provider-config/bill-provider-transport.test.ts"
+        ],
+        "scope": "A synthetic mixed public and loopback DNS regression reached the previous unguarded transport. Electricity usage and saving verification now reuse the vetted socket-time resolver and admit only HTTPS hostnames outside the explicit local fixture. Unknown environment values fail closed. The transport does not follow redirects, uses separate deadlines, caps bodies at 2 MiB and preserves error categories and independent circuit recovery. Scoped runtime hosts will require approved DNS and egress evidence. Reviewed changed callers and transport. The first resolver mock needed the all-answer type overload. Final build of shared and API, both typechecks, changed lint, format, 39 export checks, 19 shared AI transport/embedding/completion tests and 26 API bill cases passed. Native PostgreSQL 17.9 covered the real loopback HTTP paths including ownership/revocation, timeouts, rejection, fallback and retries."
       },
       "3333076656569246": {
         "batch": "release-0.6-admin-theme-default",

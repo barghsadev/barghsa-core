@@ -14,6 +14,12 @@ export interface GuardedRequest {
   allowlist?: readonly string[];
 }
 
+export class GuardedResponseTooLargeError extends Error {
+  constructor() {
+    super('Response is too large');
+  }
+}
+
 /** Bound the address at socket connect time; preflight alone cannot prevent DNS rebinding. */
 export async function guardedRequest(
   rawUrl: string,
@@ -70,7 +76,7 @@ export async function guardedRequest(
         response.on('data', (chunk: Buffer) => {
           size += chunk.byteLength;
           if (size > options.maxBytes) {
-            response.destroy(new Error('Response is too large'));
+            response.destroy(new GuardedResponseTooLargeError());
             return;
           }
           chunks.push(chunk);

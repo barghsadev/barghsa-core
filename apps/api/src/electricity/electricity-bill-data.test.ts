@@ -1,10 +1,24 @@
+import { guardedRequest } from '@barghsa/shared/ai-models';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpBillDataProvider, suggestEnergy } from './electricity-bill-data.service.js';
+
+vi.mock('@barghsa/shared/ai-models', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@barghsa/shared/ai-models')>()),
+  guardedRequest: vi.fn(),
+}));
+
+function reply(status: number, payload?: unknown) {
+  return {
+    status,
+    headers: {},
+    body: Buffer.from(payload === undefined ? '' : JSON.stringify(payload)),
+  };
+}
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
+  vi.mocked(guardedRequest).mockReset();
 });
 
 describe('hourly bill-data suggestion', () => {
@@ -40,18 +54,14 @@ it('accepts valid hourly provider readings and surfaces authentication failure',
   vi.stubEnv('ELECTRICITY_BILL_DATA_URL', 'https://bills.example.com');
   vi.stubEnv('ELECTRICITY_BILL_DATA_TOKEN', 'test-token');
   const request = vi
-    .fn()
+    .mocked(guardedRequest)
     .mockResolvedValueOnce(
-      new Response(
-        JSON.stringify([
-          { hour: '2026-09-01T00:00:00Z', kwh: 2.5 },
-          { hour: 'bad', kwh: 10 },
-        ]),
-        { status: 200 }
-      )
+      reply(200, [
+        { hour: '2026-09-01T00:00:00Z', kwh: 2.5 },
+        { hour: 'bad', kwh: 10 },
+      ])
     )
-    .mockResolvedValueOnce(new Response('', { status: 401 }));
-  vi.stubGlobal('fetch', request);
+    .mockResolvedValueOnce(reply(401));
   const provider = new HttpBillDataProvider();
   expect(await provider.getHourlyConsumption('profile-1')).toEqual([
     { hour: '2026-09-01T00:00:00Z', kwh: 2.5 },
@@ -69,17 +79,12 @@ it('fails fast at the configured threshold and recovers after one successful pro
   vi.stubEnv('BILL_PROVIDER_CIRCUIT_WINDOW_MS', '60000');
   vi.stubEnv('BILL_PROVIDER_CIRCUIT_COOLDOWN_MS', '30000');
   const request = vi
-    .fn()
-    .mockResolvedValueOnce(new Response('', { status: 503 }))
-    .mockResolvedValueOnce(new Response('', { status: 503 }))
-    .mockResolvedValueOnce(new Response('', { status: 503 }))
-    .mockResolvedValueOnce(
-      new Response(JSON.stringify([{ hour: '2026-09-24T11:00:00Z', kwh: 3 }]), {
-        status: 200,
-      })
-    )
-    .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }));
-  vi.stubGlobal('fetch', request);
+    .mocked(guardedRequest)
+    .mockResolvedValueOnce(reply(503))
+    .mockResolvedValueOnce(reply(503))
+    .mockResolvedValueOnce(reply(503))
+    .mockResolvedValueOnce(reply(200, [{ hour: '2026-09-24T11:00:00Z', kwh: 3 }]))
+    .mockResolvedValueOnce(reply(200, []));
   const provider = new HttpBillDataProvider();
 
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -106,8 +111,7 @@ it('fails fast at the configured threshold and recovers after one successful pro
 it('does not open the circuit while provider configuration is absent', async () => {
   vi.stubEnv('ELECTRICITY_BILL_DATA_URL', '');
   vi.stubEnv('ELECTRICITY_BILL_DATA_TOKEN', '');
-  const request = vi.fn();
-  vi.stubGlobal('fetch', request);
+  const request = vi.mocked(guardedRequest);
   const provider = new HttpBillDataProvider();
   for (let attempt = 0; attempt < 4; attempt++) {
     await expect(provider.getHourlyConsumption('profile-1')).rejects.toThrow('unconfigured');

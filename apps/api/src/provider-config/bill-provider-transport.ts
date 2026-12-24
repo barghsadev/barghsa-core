@@ -1,5 +1,6 @@
 import promClient from 'prom-client';
-import { readCappedBytes } from '../storage/read-capped-bytes.js';
+import { isIP } from 'node:net';
+import { guardedRequest, GuardedResponseTooLargeError } from '@barghsa/shared/ai-models';
 import { CircuitBreaker, resolveCircuitBreakerConfig } from '../verification/circuit-breaker.js';
 
 const MAX_BILL_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -47,18 +48,28 @@ export async function fetchBillProviderJson(
   token: string,
   timeoutMs: number
 ): Promise<unknown> {
-  const response = await fetch(url, {
-    headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
-    signal: AbortSignal.timeout(timeoutMs),
-    redirect: 'manual',
-  });
-  if (!response.ok) {
-    await response.body?.cancel().catch(() => {});
-    if (response.status === 401 || response.status === 403) throw new Error('auth_error');
+  // Development fixtures bind this exact address. Never exempt a DNS name
+  // from the connection-time checks, even when the provider URL is configured.
+  const loopback =
+    (process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'development') &&
+    url.hostname === '127.0.0.1';
+  if (!loopback && isIP(url.hostname.replace(/^\[|\]$/g, ''))) throw new Error('provider_error');
+  let response;
+  try {
+    response = await guardedRequest(url.href, {
+      headers: { authorization: `Bearer ${token}`, accept: 'application/json' },
+      maxBytes: MAX_BILL_RESPONSE_BYTES,
+      timeoutMs,
+      ...(loopback && { allowHttp: true, allowlist: ['127.0.0.1'] }),
+    });
+  } catch (error) {
+    if (error instanceof GuardedResponseTooLargeError) throw new Error('invalid_data');
+    if (error instanceof Error && error.name === 'AbortError')
+      throw new DOMException('Bill provider timed out', 'TimeoutError');
     throw new Error('provider_error');
   }
-  if (!response.body) throw new Error('invalid_data');
-  const { bytes, truncated } = await readCappedBytes(response.body, MAX_BILL_RESPONSE_BYTES);
-  if (truncated) throw new Error('invalid_data');
-  return JSON.parse(new TextDecoder().decode(bytes));
+  if (response.status === 401 || response.status === 403) throw new Error('auth_error');
+  if (response.status < 200 || response.status >= 300) throw new Error('provider_error');
+  if (!response.body.length) throw new Error('invalid_data');
+  return JSON.parse(new TextDecoder().decode(response.body));
 }

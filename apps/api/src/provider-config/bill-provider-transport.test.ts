@@ -1,4 +1,5 @@
 import { createServer, type RequestListener, type Server, type ServerResponse } from 'node:http';
+import { promises as dns, type LookupAddress } from 'node:dns';
 import { afterEach, expect, it, vi } from 'vitest';
 import promClient from 'prom-client';
 import { HttpBillDataProvider } from '../electricity/electricity-bill-data.service.js';
@@ -38,8 +39,36 @@ async function withBillProvider(handler: RequestListener, run: () => Promise<voi
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.useRealTimers();
+});
+
+it('refuses private destinations before either bearer token leaves the process', async () => {
+  const direct = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('unexpected request'));
+  const resolver: {
+    lookup(host: string, options: { all: true; verbatim: true }): Promise<LookupAddress[]>;
+  } = dns;
+  const lookup = vi.spyOn(resolver, 'lookup').mockResolvedValue([
+    { address: '93.184.216.34', family: 4 },
+    { address: '127.0.0.1', family: 4 },
+  ]);
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('ELECTRICITY_BILL_DATA_TOKEN', 'electricity-fixture-token');
+  vi.stubEnv('SAVING_BILL_VERIFICATION_TOKEN', 'saving-fixture-token');
+  for (const base of ['https://billing.example.test', 'https://[::1]', 'https://127.0.0.1']) {
+    vi.stubEnv('ELECTRICITY_BILL_DATA_URL', base);
+    vi.stubEnv('SAVING_BILL_VERIFICATION_URL', base);
+    await expect(new HttpBillDataProvider().getHourlyConsumption('owned')).rejects.toThrow(
+      'provider_error'
+    );
+    await expect(new BillVerificationProvider().verify('1234567890123')).resolves.toMatchObject({
+      status: 'unavailable',
+      reason: 'provider_error',
+    });
+  }
+  expect(lookup).toHaveBeenCalledWith('billing.example.test', { all: true, verbatim: true });
+  expect(direct).not.toHaveBeenCalled();
 });
 
 it('accepts a full year of electricity readings and a valid saving verification', async () => {
