@@ -14,6 +14,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import {
@@ -204,6 +205,7 @@ export class UploadPolicyController {
       'the currently open policy is a no-op.',
   })
   @ApiResponse({ status: 201, description: 'Upload policy created.' })
+  @ApiZodBody(CreateUploadPolicySchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateUploadPolicySchema>
@@ -238,14 +240,15 @@ export class UploadPolicyController {
       'is a no-op.',
   })
   @ApiResponse({ status: 200, description: 'Upload policy ended.' })
+  @ApiZodBody(EndUploadPolicySchema, { required: false })
   async end(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() body: z.infer<typeof EndUploadPolicySchema>
+    @Body() body?: unknown
   ): Promise<UploadPolicyDto> {
     this.assertUploadsPermission(req);
     assertUuid(id);
-    const parsed = EndUploadPolicySchema.safeParse(body ?? {});
+    const parsed = EndUploadPolicySchema.safeParse(body === undefined ? {} : body);
     if (!parsed.success) {
       httpError(
         ErrorCodes.VALIDATION_PARSE_ZOD.code,

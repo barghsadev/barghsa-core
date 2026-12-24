@@ -25,6 +25,7 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { assertEmptyCommandBody } from '../common/empty-command-body.js';
 import { z } from 'zod';
 import { InputFieldException } from '../common/input-field.exception.js';
@@ -285,6 +286,7 @@ export class CatalogueProductsController {
       'initial price seeds the first versioned price record.',
   })
   @ApiResponse({ status: 201, description: 'Catalogue product created.' })
+  @ApiZodBody(CreateProductSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateProductSchema>
@@ -323,6 +325,7 @@ export class CatalogueProductsController {
       'system_key are immutable.',
   })
   @ApiResponse({ status: 200, description: 'Catalogue product updated.' })
+  @ApiZodBody(UpdateProductSchema)
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -398,6 +401,7 @@ export class CatalogueProductsController {
       're-submit of the active price is a no-op.',
   })
   @ApiResponse({ status: 200, description: 'Price version added; product price history returned.' })
+  @ApiZodBody(AddPriceSchema)
   async addPrice(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,

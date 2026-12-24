@@ -443,14 +443,15 @@ export class GiftCodeController {
       'REPLACED when provided; switching eligibility to public clears scopes.',
   })
   @ApiResponse({ status: 200, description: 'Gift code updated.' })
+  @ApiZodBody(UpdateGiftCodeSchema, { required: false })
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() body: z.infer<typeof UpdateGiftCodeSchema>
+    @Body() body?: unknown
   ): Promise<GiftCodeDto> {
     this.assertPromotionsPermission(req);
     assertUuid(id);
-    const parsed = UpdateGiftCodeSchema.safeParse(body ?? {});
+    const parsed = UpdateGiftCodeSchema.safeParse(body === undefined ? {} : body);
     if (!parsed.success) giftFieldFailure(parsed.error.issues);
     const data = parsed.data;
     return this.service.update(id, {
@@ -486,6 +487,7 @@ export class GiftCodeController {
       'a no-op (no audit).',
   })
   @ApiResponse({ status: 200, description: 'Gift code status updated.' })
+  @ApiZodBody(SetStatusSchema)
   async setStatus(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -493,7 +495,7 @@ export class GiftCodeController {
   ): Promise<GiftCodeDto> {
     this.assertPromotionsPermission(req);
     assertUuid(id);
-    const parsed = SetStatusSchema.safeParse(body ?? {});
+    const parsed = SetStatusSchema.safeParse(body);
     if (!parsed.success) {
       httpError(
         ErrorCodes.VALIDATION_PARSE_ZOD.code,

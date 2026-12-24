@@ -15,6 +15,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { assertEmptyCommandBody } from '../common/empty-command-body.js';
@@ -184,6 +185,7 @@ export class ContractTemplateController {
       'POST /:id/versions afterward.',
   })
   @ApiResponse({ status: 201, description: 'Contract template created.' })
+  @ApiZodBody(CreateContractTemplateSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateContractTemplateSchema>
@@ -213,14 +215,15 @@ export class ContractTemplateController {
       'archival path — versioned templates cannot be hard-deleted).',
   })
   @ApiResponse({ status: 200, description: 'Contract template updated.' })
+  @ApiZodBody(UpdateContractTemplateSchema, { required: false })
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() body: z.infer<typeof UpdateContractTemplateSchema>
+    @Body() body?: unknown
   ): Promise<ContractTemplateDto> {
     this.assertDocumentsPermission(req);
     assertUuid(id);
-    const parsed = UpdateContractTemplateSchema.safeParse(body ?? {});
+    const parsed = UpdateContractTemplateSchema.safeParse(body === undefined ? {} : body);
     if (!parsed.success) {
       rejectContentFields(parsed.error.issues, ['name', 'description', 'status']);
     }
@@ -249,6 +252,7 @@ export class ContractTemplateController {
     status: 201,
     description: 'New template version uploaded with extracted placeholders.',
   })
+  @ApiZodBody(UploadVersionSchema)
   async uploadVersion(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,

@@ -13,6 +13,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { InputFieldException } from '../common/input-field.exception.js';
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
@@ -210,6 +211,7 @@ export class VatConfigController {
       'open rate is a no-op.',
   })
   @ApiResponse({ status: 201, description: 'VAT rate recorded.' })
+  @ApiZodBody(CreateVatRateSchema)
   async createRate(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateVatRateSchema>
@@ -246,14 +248,15 @@ export class VatConfigController {
       'history is preserved for invoice snapshotting. Ending an already-ended rate is a no-op.',
   })
   @ApiResponse({ status: 200, description: 'VAT rate ended.' })
+  @ApiZodBody(EndVatRateSchema, { required: false })
   async endRate(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() body: z.infer<typeof EndVatRateSchema>
+    @Body() body?: unknown
   ): Promise<VatConfigDto> {
     this.assertFinancePermission(req);
     assertUuid(id);
-    const parsed = EndVatRateSchema.safeParse(body ?? {});
+    const parsed = EndVatRateSchema.safeParse(body === undefined ? {} : body);
     if (!parsed.success) {
       invalidPayload(parsed.error.issues, { effectiveUntil: ['date', 'time'] });
     }
@@ -280,6 +283,7 @@ export class VatConfigController {
       'is closed at the new effectiveFrom.',
   })
   @ApiResponse({ status: 201, description: 'Product VAT override created.' })
+  @ApiZodBody(CreateProductOverrideSchema)
   async createOverride(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateProductOverrideSchema>
@@ -316,14 +320,15 @@ export class VatConfigController {
       'Ending an already-ended override is a no-op.',
   })
   @ApiResponse({ status: 200, description: 'Product VAT override ended.' })
+  @ApiZodBody(EndProductOverrideSchema, { required: false })
   async endOverride(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() body: z.infer<typeof EndProductOverrideSchema>
+    @Body() body?: unknown
   ): Promise<VatProductOverrideDto> {
     this.assertFinancePermission(req);
     assertUuid(id);
-    const parsed = EndProductOverrideSchema.safeParse(body ?? {});
+    const parsed = EndProductOverrideSchema.safeParse(body === undefined ? {} : body);
     if (!parsed.success) {
       invalidPayload(parsed.error.issues, { effectiveUntil: ['date', 'time'] });
     }

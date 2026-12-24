@@ -163,9 +163,10 @@ it('preserves the latest VAT state after waiting for another writer', async () =
         )
       )
       .toBe(1);
-    await client.query("UPDATE vat_configurations SET effective_until='2026-03-01' WHERE id=$1", [
-      rateId,
-    ]);
+    await client.query(
+      "UPDATE vat_configurations SET effective_until='2026-03-01T00:00:00Z' WHERE id=$1",
+      [rateId]
+    );
     await client.query('COMMIT');
     expect((await pending).status).toBe(200);
     expect(
@@ -191,8 +192,10 @@ it.each([
   ['', { category: 'electricity', rateBasisPoints: 900, effectiveFrom: '2027-01-01T00:00:00' }],
   ['/rate/end', { effectiveUntil: '2027-01-01T00:00:00' }],
   ['/rate/end', { unexpected: true }],
+  ['/rate/end', null],
   ['/overrides', { productId: 'invalid', vatConfigId: 'invalid' }],
   ['/override/end', { unexpected: true }],
+  ['/override/end', null],
 ] as const)('rejects invalid VAT payload %s %j', async (path, body) => {
   const response = await fetch(
     `${http.base}/api/admin/finance/vat${path.replace('/rate', `/${rateId}`).replace('/override/', `/overrides/${overrideId}/`)}`,

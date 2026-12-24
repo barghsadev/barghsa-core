@@ -1,4 +1,10 @@
-import { assertProviderLifecycleBody, providerInputError } from './provider-input-fields';
+import {
+  assertProviderLifecycleBody,
+  emailDraft,
+  emailPatch,
+  emptyLifecycleBody,
+  providerInputError,
+} from './provider-input-fields';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
   Body,
@@ -95,6 +101,12 @@ export class EmailProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create a draft email provider configuration' })
+  @ApiZodBody(
+    z.discriminatedUnion('transport', [
+      CreateProviderSchema.extend({ transport: z.literal('smtp'), config: emailDraft.smtp }),
+      CreateProviderSchema.extend({ transport: z.literal('resend'), config: emailDraft.resend }),
+    ])
+  )
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateProviderSchema>
@@ -118,6 +130,12 @@ export class EmailProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Update a draft email provider configuration' })
+  // The locked draft determines which transport can accept this patch.
+  @ApiZodBody(
+    UpdateProviderSchema.extend({
+      config: z.union([emailPatch.smtp, emailPatch.resend]).optional(),
+    })
+  )
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -140,6 +158,7 @@ export class EmailProviderConfigController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Reject client-supplied test results', deprecated: true })
   @ApiResponse({ status: 409, description: 'Use the live test-connection endpoint.' })
+  @ApiZodBody(RecordTestSchema)
   async recordTest(
     @Req() req: AuthenticatedRequest,
     @Param('id') _id: string,
@@ -204,6 +223,7 @@ export class EmailProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Activate a tested draft provider configuration' })
+  @ApiZodBody(emptyLifecycleBody.unwrap(), { required: false })
   async activate(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -219,6 +239,7 @@ export class EmailProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Disable a provider configuration' })
+  @ApiZodBody(emptyLifecycleBody.unwrap(), { required: false })
   disable(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -234,6 +255,7 @@ export class EmailProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Restore a historical email provider version as a draft' })
+  @ApiZodBody(emptyLifecycleBody.unwrap(), { required: false })
   rollback(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,

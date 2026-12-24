@@ -44,6 +44,19 @@ function rejectionBody(error: unknown): Record<string, unknown> {
   throw new Error(`expected HttpException, got ${String(error)}`);
 }
 
+it('distinguishes an omitted end date from an explicit null command before changing VAT', async () => {
+  const { controller, service } = makeController();
+  const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  await expect(controller.endRate(adminReq, id, null)).rejects.toMatchObject({ status: 400 });
+  await expect(controller.endOverride(adminReq, id, null)).rejects.toMatchObject({ status: 400 });
+  expect(service.endRate).not.toHaveBeenCalled();
+  expect(service.endProductOverride).not.toHaveBeenCalled();
+  await controller.endRate(adminReq, id, undefined);
+  await controller.endOverride(adminReq, id, undefined);
+  expect(service.endRate).toHaveBeenCalledTimes(1);
+  expect(service.endProductOverride).toHaveBeenCalledTimes(1);
+});
+
 // ─── Tests — permission gate (T-09.12.02) ─────────────────────────────
 
 describe('VAT config permission gate (T-09.12.02)', () => {

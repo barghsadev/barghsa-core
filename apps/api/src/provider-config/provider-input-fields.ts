@@ -5,7 +5,7 @@ import { InputFieldException } from '../common/input-field.exception';
 import { SmtpConfigSchema } from './smtp-config.schema';
 import { ResendConfigSchema } from './resend-config.schema';
 
-const emptyLifecycleBody = z.strictObject({}).optional();
+export const emptyLifecycleBody = z.strictObject({}).optional();
 
 export function assertProviderLifecycleBody(body: unknown): void {
   if (!emptyLifecycleBody.safeParse(body).success)
@@ -48,27 +48,30 @@ export function providerInputError(
   );
 }
 /** Validate supplied draft fields; omission preserves existing values and write-only secrets. */
+export const emailDraft = {
+  smtp: SmtpConfigSchema.partial().strict(),
+  resend: ResendConfigSchema.partial().strict(),
+};
+export const emailPatch = {
+  smtp: emailDraft.smtp.extend({
+    username: SmtpConfigSchema.shape.username.nullable(),
+    from_name: SmtpConfigSchema.shape.from_name.nullable(),
+    reply_to: SmtpConfigSchema.shape.reply_to.nullable(),
+  }),
+  resend: emailDraft.resend.extend({
+    from_name: ResendConfigSchema.shape.from_name.nullable(),
+    reply_to: ResendConfigSchema.shape.reply_to.nullable(),
+    sending_domain: ResendConfigSchema.shape.sending_domain.nullable(),
+  }),
+};
+
 export function validateEmailConfigPatch(
   transport: 'smtp' | 'resend',
   config: Record<string, unknown>,
   clearing = false
 ) {
-  const schema = !clearing
-    ? transport === 'smtp'
-      ? SmtpConfigSchema.partial()
-      : ResendConfigSchema.partial()
-    : transport === 'smtp'
-      ? SmtpConfigSchema.partial().extend({
-          username: SmtpConfigSchema.shape.username.nullable(),
-          from_name: SmtpConfigSchema.shape.from_name.nullable(),
-          reply_to: SmtpConfigSchema.shape.reply_to.nullable(),
-        })
-      : ResendConfigSchema.partial().extend({
-          from_name: ResendConfigSchema.shape.from_name.nullable(),
-          reply_to: ResendConfigSchema.shape.reply_to.nullable(),
-          sending_domain: ResendConfigSchema.shape.sending_domain.nullable(),
-        });
-  const parsed = schema.strict().safeParse(config);
+  const schema = clearing ? emailPatch[transport] : emailDraft[transport];
+  const parsed = schema.safeParse(config);
   if (!parsed.success)
     throw providerInputError(
       parsed.error.issues.map((issue) => ({ path: ['config', ...issue.path] })),

@@ -1,4 +1,8 @@
-import { assertProviderLifecycleBody, providerInputError } from './provider-input-fields';
+import {
+  assertProviderLifecycleBody,
+  providerInputError,
+  emptyLifecycleBody,
+} from './provider-input-fields';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
   Body,
@@ -122,6 +126,7 @@ export class SmsProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create a draft SMS.ir provider configuration' })
+  @ApiZodBody(CreateSmsProviderSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateSmsProviderSchema>
@@ -144,6 +149,7 @@ export class SmsProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Update a draft SMS.ir provider configuration' })
+  @ApiZodBody(UpdateSmsProviderSchema)
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -166,6 +172,7 @@ export class SmsProviderConfigController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Reject client-supplied test results', deprecated: true })
   @ApiResponse({ status: 409, description: 'Use the live test-connection endpoint.' })
+  @ApiZodBody(RecordSmsTestSchema)
   async recordTest(
     @Req() req: AuthenticatedRequest,
     @Param('id') _id: string,
@@ -231,6 +238,7 @@ export class SmsProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Activate a tested draft SMS provider configuration' })
+  @ApiZodBody(emptyLifecycleBody.unwrap(), { required: false })
   async activate(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -246,6 +254,7 @@ export class SmsProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Disable an SMS provider configuration' })
+  @ApiZodBody(emptyLifecycleBody.unwrap(), { required: false })
   disable(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -261,6 +270,7 @@ export class SmsProviderConfigController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @ApiOperation({ summary: 'Restore a historical SMS provider version as a draft' })
+  @ApiZodBody(emptyLifecycleBody.unwrap(), { required: false })
   rollback(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,

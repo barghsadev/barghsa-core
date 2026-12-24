@@ -12936,7 +12936,29 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    categories?: ("electricity_generation_station_consultation" | "electricity_saving_certificate_consultation" | "thermal_electricity" | "green_electricity" | "free_market_electricity" | "energy_saving_electricity")[];
+                    description?: {
+                        /** @default  */
+                        en?: string;
+                        /** @default  */
+                        fa?: string;
+                    };
+                    hardwareIds?: string[];
+                    price?: string | null;
+                    /** @enum {string} */
+                    status?: "active" | "inactive";
+                    title: {
+                        en: string;
+                        fa: string;
+                    };
+                    /** @enum {string} */
+                    type: "consultation" | "hardware" | "saving_plan";
+                };
+            };
+        };
         responses: {
             /** @description Catalogue product created. */
             201: {
@@ -12976,7 +12998,28 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    categories?: ("electricity_generation_station_consultation" | "electricity_saving_certificate_consultation" | "thermal_electricity" | "green_electricity" | "free_market_electricity" | "energy_saving_electricity")[];
+                    description?: {
+                        /** @default  */
+                        en?: string;
+                        /** @default  */
+                        fa?: string;
+                    } | null;
+                    hardwareIds?: string[];
+                    maxKwh?: string;
+                    minKwh?: string;
+                    /** @enum {string} */
+                    status?: "active" | "inactive";
+                    title?: {
+                        en: string;
+                        fa: string;
+                    };
+                };
+            };
+        };
         responses: {
             /** @description Catalogue product updated. */
             200: {
@@ -13027,7 +13070,15 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    effectiveFrom?: string;
+                    price: string;
+                };
+            };
+        };
         responses: {
             /** @description Price version added; product price history returned. */
             200: {
@@ -19067,7 +19118,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string;
+                    name: string;
+                };
+            };
+        };
         responses: {
             /** @description Contract template created. */
             201: {
@@ -19138,7 +19196,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    description?: string | (null);
+                    name?: string;
+                    /** @enum {string} */
+                    status?: "active" | "inactive";
+                };
+            };
+        };
         responses: {
             /** @description Contract template updated. */
             200: {
@@ -19158,7 +19225,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    content: string;
+                    /** @default text/plain */
+                    contentType?: string;
+                    fileName: string;
+                };
+            };
+        };
         responses: {
             /** @description New template version uploaded with extracted placeholders. */
             201: {
@@ -20368,7 +20444,50 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    config: {
+                        /** @default 15 */
+                        command_timeout?: number;
+                        /** @default 10 */
+                        connection_timeout?: number;
+                        /** Format: email */
+                        from_email?: string;
+                        from_name?: string;
+                        host?: string;
+                        password?: string;
+                        /** @default 587 */
+                        port?: number;
+                        /** Format: email */
+                        reply_to?: string;
+                        /**
+                         * @default STARTTLS
+                         * @enum {string}
+                         */
+                        security?: "TLS" | "STARTTLS";
+                        username?: string;
+                    };
+                    label: string;
+                    /** @enum {string} */
+                    transport: "smtp";
+                } | {
+                    config: {
+                        api_key?: string;
+                        /** Format: email */
+                        from_email?: string;
+                        from_name?: string;
+                        /** Format: email */
+                        reply_to?: string;
+                        sending_domain?: string;
+                        webhook_secret?: string;
+                    };
+                    label: string;
+                    /** @enum {string} */
+                    transport: "resend";
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -20387,7 +20506,43 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    config?: {
+                        /** @default 15 */
+                        command_timeout?: number;
+                        /** @default 10 */
+                        connection_timeout?: number;
+                        /** Format: email */
+                        from_email?: string;
+                        from_name?: string | null;
+                        host?: string;
+                        password?: string;
+                        /** @default 587 */
+                        port?: number;
+                        /** Format: email */
+                        reply_to?: string | null;
+                        /**
+                         * @default STARTTLS
+                         * @enum {string}
+                         */
+                        security?: "TLS" | "STARTTLS";
+                        username?: string | null;
+                    } | {
+                        api_key?: string;
+                        /** Format: email */
+                        from_email?: string;
+                        from_name?: string | null;
+                        /** Format: email */
+                        reply_to?: string | null;
+                        sending_domain?: string | null;
+                        webhook_secret?: string;
+                    };
+                    label?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20406,7 +20561,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20425,7 +20584,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20444,7 +20607,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20463,7 +20630,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    error?: string;
+                    passed: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Use the live test-connection endpoint. */
             409: {
@@ -21268,7 +21442,17 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    category: "consultation" | "electricity" | "hardware" | "saving_plan" | "electricity_generation_station_consultation" | "electricity_saving_certificate_consultation" | "thermal_electricity" | "green_electricity" | "free_market_electricity" | "energy_saving_electricity" | "product_override";
+                    /** Format: date-time */
+                    effectiveFrom?: string;
+                    rateBasisPoints: number;
+                };
+            };
+        };
         responses: {
             /** @description VAT rate recorded. */
             201: {
@@ -21304,7 +21488,18 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    effectiveFrom?: string;
+                    /** Format: uuid */
+                    productId: string;
+                    /** Format: uuid */
+                    vatConfigId: string;
+                };
+            };
+        };
         responses: {
             /** @description Product VAT override created. */
             201: {
@@ -21324,7 +21519,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    effectiveUntil?: string;
+                };
+            };
+        };
         responses: {
             /** @description Product VAT override ended. */
             200: {
@@ -21383,7 +21585,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    effectiveUntil?: string;
+                };
+            };
+        };
         responses: {
             /** @description VAT rate ended. */
             200: {
@@ -24316,7 +24525,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    categories?: ("consultation" | "electricity" | "hardware" | "saving_plan" | "thermal_electricity" | "green_electricity" | "free_market_electricity" | "energy_saving_electricity" | "electricity_generation_station_consultation" | "electricity_saving_certificate_consultation")[];
+                    code?: string;
+                    /** @enum {string} */
+                    discountType?: "fixed_irr" | "percentage";
+                    discountValue?: string;
+                    /** @enum {string} */
+                    eligibility?: "public" | "profile";
+                    maxCapIrr?: string | (null);
+                    minOrderAmount?: string;
+                    perProfileLimit?: number | (null);
+                    profileIds?: string[];
+                    restoreAfterPayment?: boolean;
+                    restoreOnCancel?: boolean;
+                    totalLimit?: number | (null);
+                    /** Format: date-time */
+                    validFrom?: string;
+                    validUntil?: string | (null);
+                };
+            };
+        };
         responses: {
             /** @description Gift code updated. */
             200: {
@@ -24356,7 +24587,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "active" | "inactive";
+                };
+            };
+        };
         responses: {
             /** @description Gift code status updated. */
             200: {
@@ -24753,7 +24991,32 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    config: {
+                        api_key: string;
+                        /** @default 0 */
+                        low_credit_threshold?: number;
+                        sender: string;
+                        template_mappings?: {
+                            event_key: string;
+                            /** @enum {string} */
+                            locale?: "fa" | "en";
+                            template_id: string;
+                            variables?: {
+                                [key: string]: string;
+                            };
+                        }[];
+                        /** @default 100 */
+                        throughput_limit?: number;
+                        /** @default 15 */
+                        timeout?: number;
+                    };
+                    label: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -24808,7 +25071,32 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    config?: {
+                        api_key?: string;
+                        /** @default 0 */
+                        low_credit_threshold?: number;
+                        sender?: string;
+                        template_mappings?: {
+                            event_key: string;
+                            /** @enum {string} */
+                            locale?: "fa" | "en";
+                            template_id: string;
+                            variables?: {
+                                [key: string]: string;
+                            };
+                        }[];
+                        /** @default 100 */
+                        throughput_limit?: number;
+                        /** @default 15 */
+                        timeout?: number;
+                    };
+                    label?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -24827,7 +25115,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -24846,7 +25138,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -24865,7 +25161,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -24884,7 +25184,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    error?: string;
+                    passed: boolean;
+                };
+            };
+        };
         responses: {
             /** @description Use the live test-connection endpoint. */
             409: {
@@ -26946,7 +27253,18 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    allowedExtensions: string[];
+                    /** @enum {string} */
+                    category: "document" | "image" | "video";
+                    /** Format: date-time */
+                    effectiveFrom?: string;
+                    maxSizeBytes: number;
+                };
+            };
+        };
         responses: {
             /** @description Upload policy created. */
             201: {
@@ -27042,7 +27360,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    effectiveUntil?: string;
+                };
+            };
+        };
         responses: {
             /** @description Upload policy ended. */
             200: {

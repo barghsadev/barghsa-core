@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { assertContract, contractText } from './check-openapi.mjs';
 
+const contract = JSON.parse(
+  readFileSync(new URL('../apps/api/openapi.json', import.meta.url), 'utf8')
+);
+
 test('JSON command envelopes declare their fields and reject undeclared keys', () => {
-  const contract = JSON.parse(
-    readFileSync(new URL('../apps/api/openapi.json', import.meta.url), 'utf8')
-  );
   for (const [path, operations] of Object.entries(contract.paths)) {
     for (const [method, operation] of Object.entries(operations)) {
       const json = operation.requestBody?.content?.['application/json'];
@@ -16,6 +17,36 @@ test('JSON command envelopes declare their fields and reject undeclared keys', (
         assert.equal(schema.type, 'object', route);
         assert.equal(schema.additionalProperties, false, route);
       }
+    }
+  }
+});
+
+test('provider commands keep transport credentials separate and lifecycle requests empty', () => {
+  function body(path, method) {
+    return contract.paths['/api/admin/' + path][method].requestBody.content['application/json']
+      .schema;
+  }
+  const drafts = body('email-providers', 'post').oneOf;
+  assert.equal(drafts.length, 2);
+  const configs = Object.fromEntries(
+    drafts.map(({ properties }) => [properties.transport.enum[0], properties.config])
+  );
+  assert.equal(configs.smtp.additionalProperties, false);
+  assert.equal(configs.resend.additionalProperties, false);
+  assert.ok(configs.smtp.properties.password && !configs.smtp.properties.api_key);
+  assert.ok(configs.resend.properties.api_key && !configs.resend.properties.password);
+  const patches = body('email-providers/{id}', 'put').properties.config.anyOf;
+  assert.equal(patches.length, 2);
+  for (const patch of patches) {
+    assert.equal(patch.additionalProperties, false);
+    assert.equal(patch.properties.reply_to.nullable, true);
+    assert.equal(patch.required?.length ?? 0, 0);
+  }
+  for (const family of ['email', 'sms']) {
+    for (const action of ['activate', 'disable', 'rollback']) {
+      const schema = body(`${family}-providers/{id}/${action}`, 'post');
+      assert.deepEqual(Object.keys(schema.properties ?? {}), []);
+      assert.equal(schema.additionalProperties, false);
     }
   }
 });
