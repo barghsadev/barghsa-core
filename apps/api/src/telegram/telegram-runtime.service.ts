@@ -1,3 +1,4 @@
+import { fetchPublicProvider } from '@barghsa/shared/auth-delivery';
 import { createHmac, randomUUID } from 'node:crypto';
 import {
   HttpException,
@@ -71,7 +72,7 @@ export class TelegramRuntimeService implements OnModuleInit, OnModuleDestroy {
     if (!this.version) return;
     const client = new TelegramClient(
       process.env['CUSTOMER_TELEGRAM_BOT_TOKEN']!,
-      fetch,
+      fetchPublicProvider,
       process.env['CUSTOMER_TELEGRAM_TRANSPORT']
     );
     await this.verifyTransport(client);

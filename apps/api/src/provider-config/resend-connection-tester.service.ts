@@ -1,3 +1,4 @@
+import { fetchPublicProvider } from '@barghsa/shared/auth-delivery';
 import { isTransientEmailError } from '@barghsa/shared/notification-delivery';
 import { readCappedJson } from '@barghsa/shared/storage';
 import { Injectable, Inject, Logger, Optional } from '@nestjs/common';
@@ -56,7 +57,7 @@ const MAX_RECEIPT_BYTES = 64 * 1024;
 
 const defaultApiClient: ResendApiClientLike = {
   async listDomains(apiKey) {
-    const res = await fetch(`${RESEND_API_BASE}/domains`, {
+    const res = await fetchPublicProvider(`${RESEND_API_BASE}/domains`, {
       headers: { Authorization: `Bearer ${apiKey}` },
       redirect: 'error',
       signal: AbortSignal.timeout(15_000),
@@ -79,7 +80,7 @@ const defaultApiClient: ResendApiClientLike = {
     return domains;
   },
   async sendEmail(apiKey, payload) {
-    const res = await fetch(`${RESEND_API_BASE}/emails`, {
+    const res = await fetchPublicProvider(`${RESEND_API_BASE}/emails`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,

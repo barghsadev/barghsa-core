@@ -1,3 +1,4 @@
+import { fetchPublicProvider } from '@barghsa/shared/auth-delivery';
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 const MAX_ID = 2 ** 52 - 1;
@@ -95,7 +96,7 @@ export class TelegramClient {
   private readonly baseUrl: string;
   constructor(
     private readonly token: string,
-    private readonly request: typeof fetch = fetch,
+    private readonly request: typeof fetch = fetchPublicProvider,
     transport?: string
   ) {
     const baseUrl = telegramApiBaseUrl(transport);

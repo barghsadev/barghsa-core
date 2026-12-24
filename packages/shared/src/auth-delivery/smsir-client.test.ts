@@ -136,3 +136,18 @@ it.each([200, 400])('keeps an oversized SMS.ir HTTP %i outcome uncertain', async
   else expect(error).toMatchObject({ message: expect.stringContaining('size limit') });
   expect(request).toHaveBeenCalledOnce();
 });
+
+it('keeps production SMS credentials away from the loopback provider fixture', async () => {
+  const request = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('unexpected request'));
+  vi.stubEnv('NODE_ENV', 'production');
+  vi.stubEnv('SMSIR_API_BASE', 'http://127.0.0.1:31680');
+  try {
+    await expect(getSmsirCredit('fixture-key', process.env.SMSIR_API_BASE!)).rejects.toThrow(
+      'Destination URL is not allowed'
+    );
+    expect(request).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllEnvs();
+    request.mockRestore();
+  }
+});

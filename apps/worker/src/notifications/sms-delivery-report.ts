@@ -18,10 +18,7 @@ interface SmsReportClaim {
 }
 
 /** Claim one due report. The provider call holds no connection or row lock. */
-export async function pollSmsDeliveryReport(
-  pool: Pool,
-  request: typeof fetch = fetch
-): Promise<void> {
+export async function pollSmsDeliveryReport(pool: Pool, request?: typeof fetch): Promise<void> {
   const claim = await pool.query<SmsReportClaim>(
     `WITH candidate AS (
        SELECT outbox_id FROM notification_send_receipts

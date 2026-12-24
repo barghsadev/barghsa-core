@@ -13,7 +13,7 @@ export const SMS_CREDIT_JOB_TYPE = 'sms_credit_check';
 /** Claim at most one due active provider across all worker replicas. */
 export async function checkSmsCredit(
   pool: Pool = getDbPool(),
-  request: typeof fetch = fetch
+  request?: typeof fetch
 ): Promise<'idle' | 'checked'> {
   const token = randomUUID();
   const claim = await pool.query<{ id: string; config: unknown }>(

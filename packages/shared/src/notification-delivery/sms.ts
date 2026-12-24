@@ -1,4 +1,5 @@
 import {
+  fetchPublicProvider,
   SmsirConfigSchema,
   decryptProviderSecret,
   sendSmsirVerification,
@@ -122,7 +123,7 @@ export async function prepareSmsMessage(
 
 export function createSmsSender(
   pool: DeliveryPool,
-  request: typeof fetch = fetch,
+  request: typeof fetch = fetchPublicProvider,
   execute?: DeliveryExecutor
 ) {
   return async (message: SmsMessage, signal?: AbortSignal): Promise<string> => {

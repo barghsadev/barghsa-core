@@ -1,3 +1,4 @@
+import { fetchPublicProvider } from '@barghsa/shared/auth-delivery';
 import { createHash } from 'node:crypto';
 import { isIP } from 'node:net';
 import promClient from 'prom-client';
@@ -256,7 +257,7 @@ function withPaymentCircuit(
 }
 
 const fetchPaymentGateway: PaymentGatewayFetch = async (input, init) => {
-  const response = await fetch(input, { ...init, redirect: 'error' });
+  const response = await fetchPublicProvider(input, { ...init, redirect: 'error' });
   return {
     ok: response.ok,
     status: response.status,

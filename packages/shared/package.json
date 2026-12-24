@@ -386,6 +386,7 @@
     "ioredis": "^5.11.1",
     "nodemailer": "10.1.4",
     "pino": "10.4.0",
+    "undici": "7.30.1",
     "zod": "4.6.6"
   },
   "devDependencies": {

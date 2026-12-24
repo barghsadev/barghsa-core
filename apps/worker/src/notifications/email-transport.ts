@@ -24,7 +24,7 @@ export class EmailNotificationTransport implements INotificationTransport {
   readonly channel = 'email' as const;
   constructor(
     private readonly pool: DeliveryPool = getDbPool(),
-    private readonly request: typeof fetch = fetch
+    private readonly request?: typeof fetch
   ) {}
 
   async send(payload: NotificationSendPayload): Promise<NotificationSendResult> {

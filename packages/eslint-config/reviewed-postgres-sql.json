@@ -60,7 +60,7 @@
   "apps/api/src/solar/solar-final.service.ts": "f4b958328fc2137eafa2a060818abcf0e9bcf7650d6a23b682b35b4777959397",
   "apps/api/src/solar/solar-postal.service.ts": "e95c987fe02fadd3f6c2839bc11f3645faec5d7f09b6150e0247e23070bad99e",
   "apps/api/src/telegram/telegram-links.service.ts": "d7e56e200eae3c9291cb4ca2f701491a5e1911a38f55d189a99b98db47690000",
-  "apps/api/src/telegram/telegram-runtime.service.ts": "2eddb42ee968aea19278fa0888362c1270ab7a5de962c1c76795434e191c0ad7",
+  "apps/api/src/telegram/telegram-runtime.service.ts": "59c0214d870397595dc6a77376a02a231b946d6b175ca2625287ae40e8da1c37",
   "apps/api/src/tickets/tickets.controller.ts": "0523e68de48a76f76619a465a46d1f60a5a10d433b17281ceec0bbdfff61d843",
   "apps/api/src/tickets/tickets.service.ts": "f662c76c820e143b33b6e2ce57665b1800dd547026e74a0e390ab4fd73c9d15c",
   "apps/api/src/tos/tos-acceptance.ts": "82296ce0bddc404317012e10e411f11fb4c5bbc4135cdf1471442091641158a5",
@@ -102,7 +102,7 @@
   "packages/shared/src/finance/invoice-bank-receipt-confirmation.ts": "b7b8e45ae0016345f0189c77b808329d2091b40dd0cc8922253b6781243e746a",
   "packages/shared/src/finance/invoice-bank-receipt-upload.ts": "a7f686830dc8171b15c38a6216f1f94f0afe4b0861691e21a4f621745ebf55dd",
   "packages/shared/src/notification-delivery/email-breaker.ts": "e6e385e169bf01ed6fa272737279eba7fb171e230b8788fc563f6198bdc48d62",
-  "packages/shared/src/notification-delivery/sms.ts": "9c51dda38234d3a8e8bf4943133d2ec74eb2328017c3f282f1166d8f1d052a98",
+  "packages/shared/src/notification-delivery/sms.ts": "b69caf5569a085847a7e2e541bf31e17aacb3fcc19f74b22c142f5be11803e35",
   "packages/shared/src/rate-limit/postgres-rate-limiter.ts": "0f9261bd35e6cda637fa6b53ee3dad90323e993ef940868af5ea2a06851bb77d",
   "packages/shared/src/rate-limit/security-rate-limit-policy.ts": "d02b0bb275edf4b7c4eae571352e019c6a0ba369eedfa9900e06fa143dbdeaaa"
 }

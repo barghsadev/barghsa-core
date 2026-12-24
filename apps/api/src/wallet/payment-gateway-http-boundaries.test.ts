@@ -1,3 +1,4 @@
+import { promises as dns, type LookupAddress } from 'node:dns';
 import { expect, it, vi } from 'vitest';
 import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
@@ -223,6 +224,31 @@ function defaultHttpGateway() {
     apiKey: 'fixture-key',
   });
 }
+
+it('refuses mixed DNS answers on all payment operations without recording a definitive rejection', async () => {
+  const resolver: {
+    lookup(host: string, options: { all: true; verbatim: true }): Promise<LookupAddress[]>;
+  } = dns;
+  const lookup = vi.spyOn(resolver, 'lookup').mockResolvedValue([
+    { address: '93.184.216.34', family: 4 },
+    { address: '169.254.169.254', family: 4 },
+  ]);
+  try {
+    const bank = createZarinpalPaymentGateway({ merchantId: 'fixture-merchant' });
+    for (const gateway of [defaultHttpGateway(), bank]) {
+      for (const operation of ['startPayment', 'recoverPayment', 'verifyPayment'] as const) {
+        const error: unknown = await gateway[operation]({ ...start, ...verify }).catch(
+          (error: unknown) => error
+        );
+        expect(error).toMatchObject({ cause: { message: 'Destination host is not allowed' } });
+        expect(isPaymentGatewayRejectedError(error)).toBe(false);
+      }
+    }
+    expect(lookup).toHaveBeenCalledTimes(6);
+  } finally {
+    lookup.mockRestore();
+  }
+});
 
 it('never follows provider redirects from either adapter or any operation', async () => {
   const received: string[] = [];

@@ -47,7 +47,7 @@ export function staffActivationUrl(value: unknown, invitation: string): string |
 }
 
 /** Dependencies are supplied by controlled provider tests, never by request data. */
-export function createAuthSender(pool: Pool, request: typeof fetch = fetch) {
+export function createAuthSender(pool: Pool, request?: typeof fetch) {
   return async (message: AuthMessage): Promise<string> => {
     const activation = message.purpose === 'staff_activation';
     const link =

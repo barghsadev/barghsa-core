@@ -1,4 +1,5 @@
 /** SMS.ir v1 envelope and field names, shared by activation tests and delivery. */
+import { fetchPublicProvider } from './provider-fetch.js';
 import { DeliveryRejected } from '../notification-delivery/execution.js';
 import { readCappedJson } from '../storage/read-capped-bytes.js';
 
@@ -13,7 +14,13 @@ async function smsirRequest(
   timeout: number,
   signal?: AbortSignal
 ): Promise<unknown> {
-  const response = await request(`${base.replace(/\/$/, '')}/v1/${path}`, {
+  // The worker process test runs a real provider on a random loopback port.
+  const fixture =
+    process.env.NODE_ENV === 'test' &&
+    base === process.env.SMSIR_API_BASE &&
+    /^http:\/\/127\.0\.0\.1:\d+$/.test(base);
+  const send = fixture && request === fetchPublicProvider ? fetch : request;
+  const response = await send(`${base.replace(/\/$/, '')}/v1/${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     redirect: 'error',
     signal: signal
@@ -64,7 +71,7 @@ async function smsirRequest(
 export async function getSmsirCredit(
   apiKey: string,
   base: string,
-  request: typeof fetch = fetch
+  request: typeof fetch = fetchPublicProvider
 ): Promise<number> {
   const credit = await smsirRequest('credit', apiKey, base, undefined, request, 15_000);
   if (typeof credit !== 'number' || !Number.isFinite(credit) || credit < 0)
@@ -84,7 +91,7 @@ export async function getSmsirDeliveryReport(
   apiKey: string,
   base: string,
   accepted: SmsirAcceptedSend,
-  request: typeof fetch = fetch,
+  request: typeof fetch = fetchPublicProvider,
   timeout = 15_000
 ): Promise<{ state: number | null; deliveredAt: Date | null }> {
   const expectedId = Number(accepted.messageId);
@@ -148,7 +155,7 @@ export async function sendSmsirVerification(
   mobile: string,
   template: string,
   parameters: Array<{ name: string; value: string | number }>,
-  request: typeof fetch = fetch,
+  request: typeof fetch = fetchPublicProvider,
   timeout = 15_000,
   signal?: AbortSignal
 ): Promise<string> {
@@ -178,7 +185,7 @@ export async function sendSmsirText(
   mobile: string,
   sender: string,
   text: string,
-  request: typeof fetch = fetch,
+  request: typeof fetch = fetchPublicProvider,
   timeout = 15_000,
   signal?: AbortSignal
 ): Promise<string> {

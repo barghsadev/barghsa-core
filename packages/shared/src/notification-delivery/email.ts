@@ -12,6 +12,7 @@ import { DeliveryRejected, type DeliveryExecutor } from './execution.js';
 import {
   decryptProviderSecret,
   resendFromHeader,
+  fetchPublicProvider,
   ResendConfigSchema,
   SmtpConfigSchema,
   SmtpNetworkGuard,
@@ -76,7 +77,7 @@ export interface EmailMessage {
 /** Server-only sender shared by queued notifications and staff template tests. */
 export function createEmailSender(
   pool: DeliveryPool,
-  request: typeof fetch = fetch,
+  request: typeof fetch = fetchPublicProvider,
   execute?: DeliveryExecutor
 ) {
   return async (message: EmailMessage): Promise<string> => {

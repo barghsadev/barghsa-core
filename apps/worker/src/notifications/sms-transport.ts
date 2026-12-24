@@ -21,7 +21,7 @@ export class SmsNotificationTransport implements INotificationTransport {
   readonly channel = 'sms' as const;
   constructor(
     private readonly pool: DeliveryPool = getDbPool(),
-    private readonly request: typeof fetch = fetch
+    private readonly request?: typeof fetch
   ) {}
   async send(payload: NotificationSendPayload): Promise<NotificationSendResult> {
     if (!payload.outboxId || !payload.profileId)

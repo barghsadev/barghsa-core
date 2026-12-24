@@ -1,5 +1,5 @@
-import { isIP, type LookupFunction } from 'node:net';
-import { promises as dns } from 'node:dns';
+import { isIP } from 'node:net';
+import { publicLookup } from '../auth-delivery/provider-lookup.js';
 import { request as httpRequest } from 'node:http';
 import { request as httpsRequest } from 'node:https';
 import { isBlockedIp } from '../auth-delivery/smtp-network-guard.js';
@@ -41,22 +41,6 @@ export async function guardedRequest(
     options.allowlist?.some((name) => name.toLowerCase().replace(/\.$/, '') === host) ?? false;
   if (!host || (isIP(host) && !allowed && isBlockedIp(host)))
     throw new Error('Destination host is not allowed');
-  const lookup: LookupFunction = (hostname, lookupOptions, callback) => {
-    void dns.lookup(hostname, { all: true, verbatim: true }).then(
-      (addresses) => {
-        if (
-          !addresses.length ||
-          (!allowed && addresses.some(({ address }) => isBlockedIp(address)))
-        ) {
-          callback(new Error('Destination host is not allowed'), '', 4);
-          return;
-        }
-        if (lookupOptions.all) callback(null, addresses);
-        else callback(null, addresses[0]!.address, addresses[0]!.family);
-      },
-      () => callback(new Error('Destination host could not be resolved'), '', 4)
-    );
-  };
   if (options.body && Buffer.byteLength(options.body) > 2 * 1024 * 1024)
     throw new Error('Request is too large');
   return new Promise((resolve, reject) => {
@@ -66,7 +50,7 @@ export async function guardedRequest(
       {
         method: options.method ?? 'GET',
         headers: options.headers,
-        lookup,
+        lookup: allowed ? undefined : publicLookup,
         agent: false,
         signal: AbortSignal.timeout(options.timeoutMs ?? 15_000),
       },
