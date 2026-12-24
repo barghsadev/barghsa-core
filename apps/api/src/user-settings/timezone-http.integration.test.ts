@@ -48,6 +48,7 @@ it('defaults to Tehran, rejects malformed input and persists only the current ac
     { timezone: 1 },
     { timezone: '' },
     { timezone: 'Mars/Olympus' },
+    { timezone: 'A'.repeat(129) },
     { timezone: 'UTC', userId: 'timezone-other' },
   ])
     expect((await save(body)).status).toBe(400);

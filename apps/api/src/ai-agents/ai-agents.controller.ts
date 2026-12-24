@@ -17,7 +17,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
 import { AiAgentsService, type AgentDto, type AgentDetailDto } from './ai-agents.service.js';
@@ -261,6 +261,7 @@ export class AgentsController {
     });
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(StepUpGuard)
@@ -312,6 +313,7 @@ export class AgentsController {
     });
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id/kbs/:kbId')
   @HttpCode(204)
   @UseGuards(StepUpGuard)
@@ -370,6 +372,7 @@ export class AgentsController {
     });
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id/policies/:policyId')
   @HttpCode(204)
   @UseGuards(StepUpGuard)

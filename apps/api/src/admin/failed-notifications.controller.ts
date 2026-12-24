@@ -21,7 +21,7 @@ import { SessionAuthGuard } from '../session/session.guard.js';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
 import type { AuthenticatedRequest } from '../session/session.guard.js';
 import { ErrorCodes } from '@barghsa/shared/errors';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 import {
   FailedNotificationsService,
   DEAD_LETTER_STATUSES,
@@ -258,6 +258,7 @@ export class FailedNotificationsController {
    *
    * Re-queue a dead-lettered notification for a fresh delivery attempt.
    */
+  @ApiEmptyCommandBody()
   @Post(':id/retry')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
@@ -286,6 +287,7 @@ export class FailedNotificationsController {
    *
    * Mark a dead-lettered notification durably resolved (terminal).
    */
+  @ApiEmptyCommandBody()
   @Post(':id/resolve')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
@@ -314,6 +316,7 @@ export class FailedNotificationsController {
    *
    * Acknowledge a dead-lettered notification and remove it from the active view.
    */
+  @ApiEmptyCommandBody()
   @Post(':id/dismiss')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()

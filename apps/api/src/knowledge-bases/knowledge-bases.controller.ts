@@ -21,7 +21,7 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { ApiZodBody } from '../openapi/zod-body.decorator.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
 import {
@@ -230,6 +230,7 @@ export class KnowledgeBasesController {
     );
   }
 
+  @ApiEmptyCommandBody()
   @Post(':id/reprocess')
   @HttpCode(200)
   @UseGuards(StepUpGuard)
@@ -321,6 +322,7 @@ export class KnowledgeBasesController {
     });
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(StepUpGuard)
@@ -368,6 +370,7 @@ export class KnowledgeBasesController {
     });
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id/documents/:documentId')
   @HttpCode(204)
   @UseGuards(StepUpGuard)
@@ -504,6 +507,7 @@ export class KbGroupsController {
     });
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(StepUpGuard)
@@ -548,6 +552,7 @@ export class KbGroupsController {
     });
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id/members/:kbId')
   @HttpCode(204)
   @UseGuards(StepUpGuard)

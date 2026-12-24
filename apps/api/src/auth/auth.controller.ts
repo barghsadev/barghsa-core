@@ -27,7 +27,7 @@ import type { RegisterResponse } from './dto/register.dto.js';
 import type { RegisterVerifyResponse } from './dto/otp.dto.js';
 import { VerifyOtpSchema, ResendOtpSchema } from './dto/otp.dto.js';
 import type { LoginResponse } from './dto/login.dto.js';
-import { LoginSchema } from './dto/login.dto.js';
+import { CurrentPasswordSchema, LoginSchema } from './dto/login.dto.js';
 import type { LoginVerifyResponse } from './dto/login.dto.js';
 import { LoginVerifySchema, LoginResendSchema } from './dto/login.dto.js';
 
@@ -860,6 +860,7 @@ export class AuthController {
    */
   @UseGuards(SessionAuthGuard)
   @Post('step-up')
+  @ApiZodBody(CurrentPasswordSchema)
   @HttpCode(200)
   @RateLimit({ namespace: 'step-up:ip', limit: 5, windowMs: 60_000, security: true })
   @ApiOperation({ summary: 'Perform step-up authentication for sensitive actions' })
@@ -875,14 +876,7 @@ export class AuthController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response
   ): Promise<{ message: string; stepUpVerifiedAt: string }> {
-    const StepUpSchema = z
-      .object({
-        /** Current password to verify identity. */
-        password: z.string().min(1, ErrorCodes.VALIDATION_INPUT_MISSING.code),
-      })
-      .strict();
-
-    const parsed = StepUpSchema.safeParse(rawBody);
+    const parsed = CurrentPasswordSchema.safeParse(rawBody);
 
     if (!parsed.success) {
       throw new HttpException(

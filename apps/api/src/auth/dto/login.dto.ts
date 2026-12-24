@@ -30,6 +30,9 @@ export const LoginSchema = z.strictObject({
     .optional(),
 });
 
+/** Confirm an existing credential without applying the replacement password policy. */
+export const CurrentPasswordSchema = LoginSchema.pick({ password: true });
+
 export type LoginInput = z.infer<typeof LoginSchema>;
 
 export interface DeviceInfoInput {

@@ -18,7 +18,7 @@ import {
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
 import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
@@ -282,6 +282,7 @@ export class AiModelsController {
     return this.service.setBudget(id, parsed.data, req.session.userId, requestIp(req), req.session);
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id')
   @HttpCode(204)
   @UseGuards(StepUpGuard)
@@ -298,6 +299,7 @@ export class AiModelsController {
     return this.service.remove(id, req.session.userId, requestIp(req), req.session);
   }
 
+  @ApiEmptyCommandBody()
   @Post(':id/test')
   @HttpCode(200)
   @UseGuards(StepUpGuard)

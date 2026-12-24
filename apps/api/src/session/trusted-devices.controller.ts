@@ -16,7 +16,7 @@ import { readDeviceCookie } from './cookie.helper.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from './session.guard.js';
 import { SessionService } from './session.service.js';
 import { RequiresStepUp, StepUpGuard } from './step-up.guard.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 
 @ApiTags('Sessions')
 @Controller('api/auth/trusted-devices')
@@ -54,6 +54,7 @@ export class TrustedDevicesController {
     );
   }
 
+  @ApiEmptyCommandBody()
   @Delete()
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
@@ -80,6 +81,7 @@ export class TrustedDevicesController {
     );
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':id')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()

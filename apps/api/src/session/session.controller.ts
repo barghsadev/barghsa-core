@@ -17,6 +17,8 @@ import type { Response } from 'express';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { ErrorCodes } from '@barghsa/shared/errors';
+import { CurrentPasswordSchema } from '../auth/dto/login.dto.js';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { SessionService } from './session.service.js';
 import { SessionAuthGuard } from './session.guard.js';
 import type { AuthenticatedRequest } from './session.guard.js';
@@ -24,16 +26,10 @@ import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { RequiresStepUp, StepUpGuard } from './step-up.guard.js';
 import { setCsrfCookie, setRefreshCookie, setSessionCookie } from './cookie.helper.js';
 import { SESSION_REFERENCE_PATTERN, sessionReference } from './session-reference.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 
 // ─── Zod schemas ──────────────────────────────────────────────────────
 
-const RevokeAllSchema = z
-  .object({
-    /** Current password required to confirm revoke-all. */
-    password: z.string().min(1, ErrorCodes.VALIDATION_INPUT_MISSING.code),
-  })
-  .strict();
 const SwitchContextSchema = z.object({ context: z.enum(['staff', 'customer']) }).strict();
 
 // ─── Controller ───────────────────────────────────────────────────────
@@ -47,6 +43,7 @@ export class SessionController {
   constructor(private readonly sessionService: SessionService) {}
 
   @Post('context')
+  @ApiZodBody(SwitchContextSchema)
   @HttpCode(200)
   @RateLimit({ namespace: 'sessions:context:user', limit: 10, windowMs: 60_000, security: true })
   @ApiOperation({ summary: 'Switch between staff and customer operating contexts' })
@@ -148,6 +145,7 @@ export class SessionController {
    * Revokes a specific session.
    * Users can only revoke their own sessions (unless admin — future).
    */
+  @ApiEmptyCommandBody()
   @Delete(':id')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
@@ -185,6 +183,7 @@ export class SessionController {
    * Requires the current password for confirmation.
    */
   @Post('revoke-all')
+  @ApiZodBody(CurrentPasswordSchema)
   @HttpCode(200)
   @RateLimit({ namespace: 'sessions:revoke-all:user', limit: 5, windowMs: 300_000 })
   @ApiOperation({ summary: 'Revoke all sessions except current' })
@@ -195,7 +194,7 @@ export class SessionController {
     @Body() rawBody: unknown,
     @Req() req: AuthenticatedRequest
   ): Promise<{ message: string; revokedCount: number }> {
-    const parsed = RevokeAllSchema.safeParse(rawBody);
+    const parsed = CurrentPasswordSchema.safeParse(rawBody);
 
     if (!parsed.success) {
       throw new HttpException(

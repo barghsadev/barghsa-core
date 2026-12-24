@@ -297,6 +297,14 @@ describe('authentication input and step-up failures', () => {
     expect(a.challengeId).not.toBe(b.challengeId);
     expect(auth.forgotPassword).not.toHaveBeenCalled();
   });
+  it('rejects a caller-selected session before verifying the step-up password', async () => {
+    const { controller, sessions, cookies, res } = fixture();
+    await expect(
+      controller.stepUp({ password: 'secret', sessionId: 'other' }, request(), res)
+    ).rejects.toMatchObject({ status: 400 });
+    expect(sessions.verifyStepUp).not.toHaveBeenCalled();
+    expect(cookies.cookie).not.toHaveBeenCalled();
+  });
   it.each(['production', 'test'])(
     'returns the persisted step-up timestamp and replacement cookies in %s',
     async (env) => {

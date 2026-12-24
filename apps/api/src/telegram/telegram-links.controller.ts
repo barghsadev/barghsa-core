@@ -11,11 +11,13 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { TelegramLinksService } from './telegram-links.service.js';
 import { rejectContentFields } from '../admin/content-input-fields.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 
+const createLink = z.strictObject({});
 const confirmation = z
   .object({ id: z.string().uuid(), code: z.string().regex(/^\d{6}$/) })
   .strict();
@@ -34,15 +36,17 @@ export class TelegramLinksController {
   }
 
   @Post()
+  @ApiZodBody(createLink)
   @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
   create(@Req() req: AuthenticatedRequest, @Body() raw: unknown) {
-    const parsed = z.object({}).strict().safeParse(raw);
+    const parsed = createLink.safeParse(raw);
     if (!parsed.success) rejectContentFields(parsed.error.issues, []);
     return this.service.create(req.session);
   }
 
   @Post('confirm')
+  @ApiZodBody(confirmation)
   @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
   confirm(@Req() req: AuthenticatedRequest, @Body() raw: unknown) {
@@ -51,6 +55,7 @@ export class TelegramLinksController {
     return this.service.confirm(parsed.data.id, parsed.data.code, req.session);
   }
 
+  @ApiEmptyCommandBody()
   @Delete()
   @Header('Cache-Control', 'private, no-store')
   revoke(@Req() req: AuthenticatedRequest, @Body() raw: unknown) {

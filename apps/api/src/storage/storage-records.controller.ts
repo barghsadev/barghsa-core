@@ -17,7 +17,7 @@ import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.
 import { StepUpGuard, RequiresStepUp } from '../session/step-up.guard.js';
 import { StorageAdminGuard } from './storage-admin.guard.js';
 import { StorageRecordAdminService } from './storage-record-admin.service.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 
 @Controller('api/admin/storage/records')
 @UseGuards(SessionAuthGuard, StorageAdminGuard)
@@ -46,6 +46,7 @@ export class StorageRecordsController {
     return (await this.records.mutate(key, 'sign', req.session, req.ip ?? 'unknown')).record;
   }
 
+  @ApiEmptyCommandBody()
   @Delete(':key')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()

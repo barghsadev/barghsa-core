@@ -16,7 +16,7 @@ import {
 import { ApiResponse } from '@nestjs/swagger';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { UploadService } from './upload.service.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 
 @Controller('api/v1/files/upload')
 @UseGuards(SessionAuthGuard)
@@ -28,6 +28,7 @@ export class MultipartUploadController {
     return this.uploads.startMultipart(body, actor);
   }
 
+  @ApiEmptyCommandBody()
   @Put(':uploadId/part')
   @ApiResponse({ status: 200, description: 'Presigned URL for the requested part' })
   @ApiResponse({ status: 400, description: 'Invalid upload ID, part number or unexpected body' })
@@ -49,6 +50,7 @@ export class MultipartUploadController {
     return this.uploads.listMultipartParts(uploadId, actor);
   }
 
+  @ApiEmptyCommandBody()
   @Post(':uploadId/complete')
   @HttpCode(200)
   @ApiResponse({ status: 200, description: 'Completed multipart upload' })
@@ -62,6 +64,7 @@ export class MultipartUploadController {
     return this.uploads.completeMultipart(uploadId, actor);
   }
 
+  @ApiEmptyCommandBody()
   @Post(':uploadId/abort')
   @HttpCode(200)
   @ApiResponse({ status: 200, description: 'Aborted multipart upload' })

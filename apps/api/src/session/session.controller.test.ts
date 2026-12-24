@@ -134,6 +134,9 @@ describe('SessionController', () => {
     it('rejects invalid bodies before starting a mutation', async () => {
       const req = { session: { userId: 'user-001', sessionId: 'actor', csrfToken: 'csrf' } } as any;
       await expect(controller.revokeAllSessions({}, req)).rejects.toMatchObject({ status: 400 });
+      await expect(
+        controller.revokeAllSessions({ password: 'secret', userId: 'other' }, req)
+      ).rejects.toMatchObject({ status: 400 });
       expect(mockSessionService.revokeOwnSessions).not.toHaveBeenCalled();
     });
   });

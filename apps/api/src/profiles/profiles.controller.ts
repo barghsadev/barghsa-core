@@ -1,7 +1,7 @@
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import { readWithCurrentAccount } from '../session/account-session-read.js';
 import { ApiZodBody } from '../openapi/zod-body.decorator.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 import {
   Body,
   Controller,
@@ -152,6 +152,7 @@ export class ProfilesController {
    * Enforcement: the user must have access to the target profile — either as
    * the owner or as an active agent of a legal profile.
    */
+  @ApiEmptyCommandBody()
   @Post('switch/:profileId')
   @HttpCode(200)
   @RateLimit({ namespace: 'profiles:switch:user', limit: 30, windowMs: 60_000 })
@@ -186,6 +187,7 @@ export class ProfilesController {
    *
    * Persist the current user's choice among owned and active-agent profiles.
    */
+  @ApiEmptyCommandBody()
   @Post('default/:profileId')
   @HttpCode(200)
   @RateLimit({ namespace: 'profiles:set-default:user', limit: 20, windowMs: 60_000 })
@@ -209,6 +211,7 @@ export class ProfilesController {
   }
 
   /** Legacy owner-only default selection route. */
+  @ApiEmptyCommandBody()
   @Post(':id/set-default')
   @HttpCode(200)
   @RateLimit({ namespace: 'profiles:set-default:user', limit: 20, windowMs: 60_000 })
@@ -688,6 +691,7 @@ export class ProfilesController {
    * Deletes an address. The main address cannot be deleted without setting
    * a new main first. Historical order snapshots remain unchanged.
    */
+  @ApiEmptyCommandBody()
   @Delete(':profileId/addresses/:addressId')
   @HttpCode(200)
   @RateLimit({ namespace: 'profiles:addresses:delete:user', limit: 20, windowMs: 60_000 })
@@ -722,6 +726,7 @@ export class ProfilesController {
    * can be main at a time. The previous main address is unset. Idempotent
    * — if the address is already main, returns success.
    */
+  @ApiEmptyCommandBody()
   @Post(':profileId/addresses/:addressId/set-main')
   @HttpCode(200)
   @RateLimit({ namespace: 'profiles:addresses:set-main:user', limit: 20, windowMs: 60_000 })

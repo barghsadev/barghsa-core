@@ -23,7 +23,7 @@ import type { AuthenticatedRequest } from '../session/session.guard.js';
 import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { InputFieldException } from '../common/input-field.exception.js';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 
 @ApiTags('Agents')
 @Controller('api/profiles/:profileId')
@@ -152,6 +152,7 @@ export class AgentsController {
    *
    * Withdraws a pending invitation. Only a current profile owner/manager may withdraw.
    */
+  @ApiEmptyCommandBody()
   @Delete('invitations/:inviteId')
   @HttpCode(200)
   @RateLimit({ namespace: 'agents:withdraw:invite', limit: 30, windowMs: 60_000 })
@@ -219,6 +220,7 @@ export class AgentsController {
     return { roles: parsed.data.roles, ...result };
   }
 
+  @ApiEmptyCommandBody()
   @Delete('agents/:userId')
   @HttpCode(200)
   @RequiresStepUp()

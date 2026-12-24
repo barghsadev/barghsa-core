@@ -23,7 +23,7 @@ import type { AuthenticatedRequest } from '../session/session.guard.js';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { FailedJobsService, type FailedJobDto } from './failed-jobs.service.js';
 import { BACKGROUND_JOB_STATUSES, BACKGROUND_JOB_TYPES } from '@barghsa/shared/admin';
-import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
 
 /** Strict validation for the list view's limit/offset query params. */
 const ListQuerySchema = offsetPaginationQuerySchema(200);
@@ -178,6 +178,7 @@ export class FailedJobsController {
    * Reset a failed/dead-lettered job's budget and mark it for re-running.
    * A resolved job or an unknown id is rejected (409/404).
    */
+  @ApiEmptyCommandBody()
   @Post(':id/retry')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
@@ -251,6 +252,7 @@ export class FailedJobsController {
    *
    * Mark a failed/retrying/dead-lettered job resolved (terminal).
    */
+  @ApiEmptyCommandBody()
   @Post(':id/resolve')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()

@@ -23,6 +23,7 @@ import { requireCurrentSession } from '../session/session-step-up.js';
 import { correlationIdStorage } from '../common/correlation-id.middleware.js';
 import { ACTIVE_PROFILE_SQL } from '../profiles/profile-context.js';
 import { readWithCurrentAccount } from '../session/account-session-read.js';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 
 /**
  * Allowed notification channel values.
@@ -41,6 +42,7 @@ const marketingConsentInput = z
   .refine((value) => value.email !== undefined || value.sms !== undefined);
 const OWNED_CONSENT_PROFILE_SQL = `SELECT id FROM (${ACTIVE_PROFILE_SQL}) selected WHERE is_owner`;
 const themeModeInput = z.object({ mode: z.enum(['light', 'dark']).nullable() }).strict();
+const timezoneInput = z.strictObject({ timezone: z.string().min(1).max(128) });
 
 @ApiTags('User Settings')
 @Controller('api/user/settings')
@@ -196,6 +198,7 @@ export class UserSettingsController {
    * - SMS: only if the user has a mobile number
    */
   @Put('notifications')
+  @ApiZodBody(notificationPreferencesInput)
   @HttpCode(200)
   @RateLimit({ namespace: 'settings:notifications:put', limit: 20, windowMs: 60_000 })
   @ApiOperation({ summary: 'Update notification channel preferences' })
@@ -316,6 +319,7 @@ export class UserSettingsController {
    * Accepts any valid IANA timezone string.
    */
   @Put('timezone')
+  @ApiZodBody(timezoneInput)
   @HttpCode(200)
   @RateLimit({ namespace: 'settings:timezone:put', limit: 20, windowMs: 60_000 })
   @ApiOperation({ summary: 'Update timezone setting' })
@@ -332,10 +336,7 @@ export class UserSettingsController {
   @ApiResponse({ status: 400, description: 'Invalid timezone' })
   @ApiResponse({ status: 401, description: 'Not authenticated' })
   async updateTimezone(@Body() body: unknown, @Req() req: AuthenticatedRequest) {
-    const parsed = z
-      .object({ timezone: z.string().min(1) })
-      .strict()
-      .safeParse(body);
+    const parsed = timezoneInput.safeParse(body);
     if (!parsed.success || !this.isValidTimezone(parsed.data.timezone))
       throw new HttpException({ error: ErrorCodes.VALIDATION_INPUT_INVALID.code }, 400);
     const { timezone } = parsed.data;
