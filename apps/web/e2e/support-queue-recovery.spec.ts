@@ -219,6 +219,9 @@ for (const staff of [false, true])
       };
       await leaveDraft();
       await expect(subject).toBeVisible();
+      // The returning staff queue loads names after the ticket rows. Take the
+      // pagination baseline only once it has resolved the fixture's assignee.
+      if (staff) await expect(content.getByText('Support agent', { exact: true })).toBeVisible();
       if (!staff) {
         await main.getByRole('link', { name: copy('create'), exact: true }).click();
         await page.locator('#ticket-subject').fill('Creation draft');
