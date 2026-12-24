@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
   Body,
@@ -146,6 +147,8 @@ export type UpdateCityDto = z.infer<typeof UpdateCitySchema>;
 // Controller
 // ---------------------------------------------------------------------------
 
+const ImportCitiesSchema = z.object({ cities: z.array(CreateCitySchema).min(1).max(200) }).strict();
+
 @ApiTags('Admin Geography')
 @Controller('api/admin/geography')
 @UseGuards(SessionAuthGuard)
@@ -222,6 +225,7 @@ export class AdminGeographyController {
   @ApiResponse({ status: 201, description: 'Province created.' })
   @ApiResponse({ status: 400, description: 'Validation error.' })
   @ApiResponse({ status: 409, description: 'Province already exists.' })
+  @ApiZodBody(CreateProvinceSchema)
   async createProvince(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     this.requireAdmin(req);
     const parsed = CreateProvinceSchema.safeParse(body);
@@ -239,6 +243,7 @@ export class AdminGeographyController {
   @ApiResponse({ status: 200, description: 'Province updated.' })
   @ApiResponse({ status: 404, description: 'Province not found.' })
   @ApiResponse({ status: 409, description: 'Province name conflict.' })
+  @ApiZodBody(UpdateProvinceSchema)
   async updateProvince(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -373,6 +378,7 @@ export class AdminGeographyController {
   @Post('provinces/:provinceId/cities/import')
   @HttpCode(201)
   @ApiOperation({ summary: 'Import cities atomically (admin)' })
+  @ApiZodBody(ImportCitiesSchema)
   async importCities(
     @Req() req: AuthenticatedRequest,
     @Param('provinceId') provinceId: string,
@@ -380,10 +386,7 @@ export class AdminGeographyController {
   ) {
     this.requireAdmin(req);
     requireGeographyIds(provinceId);
-    const parsed = z
-      .object({ cities: z.array(CreateCitySchema).min(1).max(200) })
-      .strict()
-      .safeParse(body);
+    const parsed = ImportCitiesSchema.safeParse(body);
     if (!parsed.success) rejectInvalidGeography(parsed.error.issues);
     return this.adminGeographyService.importCities(
       provinceId,
@@ -400,6 +403,7 @@ export class AdminGeographyController {
   @ApiResponse({ status: 400, description: 'Validation error.' })
   @ApiResponse({ status: 404, description: 'Parent province not found.' })
   @ApiResponse({ status: 409, description: 'City already exists.' })
+  @ApiZodBody(CreateCitySchema)
   async createCity(
     @Req() req: AuthenticatedRequest,
     @Param('provinceId') provinceId: string,
@@ -427,6 +431,7 @@ export class AdminGeographyController {
   @ApiResponse({ status: 200, description: 'City updated.' })
   @ApiResponse({ status: 404, description: 'City not found.' })
   @ApiResponse({ status: 409, description: 'City name conflict.' })
+  @ApiZodBody(UpdateCitySchema)
   async updateCity(
     @Req() req: AuthenticatedRequest,
     @Param('provinceId') provinceId: string,

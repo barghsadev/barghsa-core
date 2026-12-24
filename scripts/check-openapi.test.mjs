@@ -7,6 +7,37 @@ const contract = JSON.parse(
   readFileSync(new URL('../apps/api/openapi.json', import.meta.url), 'utf8')
 );
 
+test('mutations declare their input except external callbacks and redacted telemetry', () => {
+  const external = new Map([
+    ['/api/csp-report', 'CspReportController_report'],
+    ['/api/telegram/webhook', 'TelegramWebhookController_receive'],
+    ['/api/user/analytics/events', 'AnalyticsController_recordEvent'],
+    ['/api/wallet/top-ups/callback', 'OnlineTopUpCallbackController_receive'],
+    ['/api/wallet/top-ups/chargeback', 'ChargebackDetectionController_receive'],
+    ['/api/webhooks/email/resend', 'EmailWebhookController_receive'],
+  ]);
+  for (const [path, operations] of Object.entries(contract.paths)) {
+    for (const [method, op] of Object.entries(operations)) {
+      if (!['delete', 'patch', 'post', 'put'].includes(method)) continue;
+      const route = `${method.toUpperCase()} ${path}`;
+      if (method === 'post' && external.has(path)) {
+        assert.equal(op.operationId, external.get(path), route);
+        continue;
+      }
+      const content = op.requestBody?.content;
+      if (method === 'post' && path === '/api/upload/preview') {
+        assert.equal(content?.['application/pdf']?.schema.format, 'binary', route);
+      } else if (method === 'post' && path === '/api/admin/document-templates/{id}/versions') {
+        const schema = content?.['multipart/form-data']?.schema;
+        assert.equal(schema?.additionalProperties, false, route);
+        assert.equal(schema.properties.files.maxItems, 5);
+      } else {
+        assert.ok(content?.['application/json'], route);
+      }
+    }
+  }
+});
+
 test('JSON command envelopes declare their fields and reject undeclared keys', () => {
   for (const [path, operations] of Object.entries(contract.paths)) {
     for (const [method, operation] of Object.entries(operations)) {
@@ -47,6 +78,21 @@ test('provider commands keep transport credentials separate and lifecycle reques
       const schema = body(`${family}-providers/{id}/${action}`, 'post');
       assert.deepEqual(Object.keys(schema.properties ?? {}), []);
       assert.equal(schema.additionalProperties, false);
+    }
+  }
+});
+
+test('policy edits describe only closed rule variants, including rules-only changes', () => {
+  for (const operation of [
+    contract.paths['/api/admin/policies'].post,
+    contract.paths['/api/admin/policies/{id}'].put,
+  ]) {
+    const schema = operation.requestBody.content['application/json'].schema;
+    const variants = schema.properties.rules.anyOf;
+    assert.ok(variants.length > 0);
+    for (const rule of variants) {
+      assert.equal(rule.type, 'object');
+      assert.equal(rule.additionalProperties, false);
     }
   }
 });

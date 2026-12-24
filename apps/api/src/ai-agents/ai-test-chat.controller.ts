@@ -1,6 +1,7 @@
 import { Body, Controller, HttpCode, HttpException, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { v7 as uuidv7 } from 'uuid';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
@@ -88,6 +89,12 @@ export class AiTestChatController {
   @Post()
   @HttpCode(200)
   @ApiOperation({ summary: 'Test a saved AI agent in an isolated admin conversation' })
+  @ApiZodBody(
+    z.union([
+      TestChatSchema.describe('Only for /api/admin/ai/test-chat'),
+      V1TestChatSchema.describe('Only for /api/v1/admin/ai/test-chat'),
+    ])
+  )
   async send(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const started = Date.now();
     const input = auditInput(body);

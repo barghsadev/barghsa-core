@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import {
   BadRequestException,
   Body,
@@ -81,6 +82,7 @@ export class DocumentRetentionController {
   @Put('policies/:kind')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
+  @ApiZodBody(policySchema)
   replacePolicy(
     @Req() request: AuthenticatedRequest,
     @Param('kind') kind: string,
@@ -110,6 +112,7 @@ export class DocumentRetentionController {
   @Post('holds')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
+  @ApiZodBody(holdSchema)
   createHold(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
     this.authorize(request, true);
     return this.retention.createHold(parse(holdSchema, body), request.session, request.ip ?? '');
@@ -119,6 +122,7 @@ export class DocumentRetentionController {
   @HttpCode(200)
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
+  @ApiZodBody(releaseSchema)
   releaseHold(
     @Req() request: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -146,6 +150,7 @@ export class DocumentRetentionController {
   @HttpCode(200)
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
+  @ApiZodBody(releaseSchema)
   approveDestruction(
     @Req() request: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,

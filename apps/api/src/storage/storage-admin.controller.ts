@@ -1,3 +1,4 @@
+import { multipartCleanupPolicyUpdate, storageConfigUpdate } from '@barghsa/shared/storage';
 import {
   BadRequestException,
   Body,
@@ -37,6 +38,7 @@ export class StorageAdminController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @HttpCode(200)
+  @ApiZodBody(multipartCleanupPolicyUpdate)
   updateMultipartCleanupPolicy(@Body() body: unknown, @Req() req: AuthenticatedRequest) {
     return this.config.saveMultipartCleanupPolicy(body, req.session);
   }
@@ -85,6 +87,7 @@ export class StorageAdminController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @HttpCode(200)
+  @ApiZodBody(storageConfigUpdate)
   updateConfig(@Body() body: unknown, @Req() req: AuthenticatedRequest) {
     return this.config.save(body, req.session);
   }
@@ -128,6 +131,7 @@ export class StorageAdminController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @HttpCode(200)
+  @ApiZodBody(storageConfigUpdate)
   testConnection(@Body() body: unknown, @Req() req: AuthenticatedRequest) {
     return this.config.test(body, req.session);
   }

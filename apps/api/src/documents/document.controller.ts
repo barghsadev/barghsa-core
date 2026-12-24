@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import {
   BadRequestException,
   Body,
@@ -45,6 +46,7 @@ export class DocumentController {
     return this.documents.list(parse(DocumentListSchema, query), request.session, false);
   }
   @Post()
+  @ApiZodBody(DocumentCreateSchema)
   create(@Body() body: unknown, @Req() request: AuthenticatedRequest) {
     return this.documents.create(
       parse(DocumentCreateSchema, body),
@@ -73,6 +75,7 @@ export class DocumentController {
   }
   @Post(':id/confirm')
   @HttpCode(200)
+  @ApiZodBody(DocumentCommandSchema)
   confirm(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: unknown,
@@ -88,6 +91,7 @@ export class DocumentController {
   }
   @Post(':id/:action')
   @HttpCode(200)
+  @ApiZodBody(DocumentCommandSchema)
   act(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Param('action') action: unknown,
@@ -115,6 +119,7 @@ export class StaffDocumentController {
     return this.documents.list(parse(DocumentListSchema, query), request.session, true);
   }
   @Post()
+  @ApiZodBody(DocumentCreateSchema)
   create(@Body() body: unknown, @Req() request: AuthenticatedRequest) {
     return this.documents.create(
       parse(DocumentCreateSchema, body),
@@ -143,6 +148,7 @@ export class StaffDocumentController {
   }
   @Post(':id/confirm')
   @HttpCode(200)
+  @ApiZodBody(DocumentCommandSchema)
   confirm(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: unknown,
@@ -158,6 +164,7 @@ export class StaffDocumentController {
   }
   @Post(':id/:action')
   @HttpCode(200)
+  @ApiZodBody(DocumentCommandSchema)
   act(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Param('action') action: unknown,

@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { createHmac } from 'node:crypto';
 import { Body, Controller, Get, HttpCode, HttpException, Post, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -24,6 +25,7 @@ export class AiWebsiteChatController {
   @Post('questions')
   @HttpCode(200)
   @ApiOperation({ summary: 'Ask a stateless question using published public knowledge' })
+  @ApiZodBody(Question)
   async ask(@Req() req: Request, @Body() body: unknown) {
     const started = Date.now();
     const input = {

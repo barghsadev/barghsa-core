@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { rejectContentFields } from '../admin/content-input-fields.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
@@ -121,6 +122,7 @@ export class AgentSlotsController {
       'An identical assignment is a no-op (no audit).',
   })
   @ApiResponse({ status: 200, description: 'Slot assignment updated.' })
+  @ApiZodBody(AssignAgentSchema)
   async assign(
     @Req() req: AuthenticatedRequest,
     @Param('slotKey') slotKey: string,

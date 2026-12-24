@@ -152,6 +152,7 @@ export class StaffSolarFinalController {
   @Post('start-final-review')
   @HttpCode(200)
   @ApiOperation({ summary: 'Begin final review after confirmed solar postal receipt' })
+  @ApiZodBody(startReviewInput.unwrap(), { required: false })
   startReview(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: unknown,

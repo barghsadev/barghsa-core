@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import { TicketReplySchema, ticketReplyApiSchema, ticketListQuery } from './ticket-input.js';
 import { parseTicketFormInput } from './ticket-form-input-fields.js';
@@ -381,6 +382,7 @@ export class TicketsController {
   @RateLimit({ namespace: 'tickets:replies:seen', limit: 120, windowMs: 60_000 })
   @ApiOperation({ summary: 'Mark a customer’s displayed public ticket replies as read' })
   @ApiResponse({ status: 204, description: 'Matching unread replies marked as read.' })
+  @ApiZodBody(seenReplies)
   async markRepliesSeen(
     @Param('id', new ParseUUIDPipe()) id: string,
     @Body() body: unknown,

@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { rejectContentFields } from '../admin/content-input-fields.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
@@ -37,6 +38,10 @@ const titleSchema = z.string().trim().min(1, 'Title is required').max(120);
 const descriptionSchema = z.string().max(2000).default('');
 const policyTypeSchema = z.enum(POLICY_TYPES);
 const prioritySchema = z.number().int().min(-1000).max(1000);
+
+// A rules-only edit uses the policy type stored under lock. Describe the
+// permitted shapes here and leave that type check in the transaction.
+const ruleInputs = z.union(Object.values(rulesSchemas));
 
 export const CreatePolicySchema = z
   .object({
@@ -231,6 +236,7 @@ export class PoliciesController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create an AI policy (admin)' })
   @ApiResponse({ status: 201, description: 'AI policy created.' })
+  @ApiZodBody(CreatePolicySchema.safeExtend({ rules: ruleInputs }))
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreatePolicySchema>
@@ -266,6 +272,7 @@ export class PoliciesController {
       'AI_POLICY_RULES_INVALID (rules incompatible with effective policy type, with details[]), ' +
       'AI_POLICY_TYPE_WITHOUT_RULES (policyType changed without a matching rules document).',
   })
+  @ApiZodBody(UpdatePolicySchema.safeExtend({ rules: ruleInputs.optional() }))
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -353,6 +360,7 @@ export class PolicyGroupsController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create an AI policy group (admin)' })
   @ApiResponse({ status: 201, description: 'AI policy group created.' })
+  @ApiZodBody(CreatePolicyGroupSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreatePolicyGroupSchema>
@@ -377,6 +385,7 @@ export class PolicyGroupsController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Update an AI policy group (admin)' })
   @ApiResponse({ status: 200, description: 'AI policy group updated.' })
+  @ApiZodBody(UpdatePolicyGroupSchema)
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -422,6 +431,7 @@ export class PolicyGroupsController {
     description: 'Both the group and the policy must exist. Idempotent.',
   })
   @ApiResponse({ status: 204, description: 'Policy linked into group.' })
+  @ApiZodBody(AddGroupMemberSchema)
   async addMember(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,

@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import {
   Body,
   Controller,
@@ -38,6 +39,7 @@ export class AiStaffChatController {
   @HttpCode(200)
   @Header('Cache-Control', 'private, no-store')
   @ApiOperation({ summary: 'Ask a stateless question using authorized staff knowledge' })
+  @ApiZodBody(Question)
   async ask(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const started = Date.now();
     const input = {

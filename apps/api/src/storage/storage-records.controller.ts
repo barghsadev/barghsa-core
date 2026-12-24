@@ -10,7 +10,6 @@ import {
   ConflictException,
   Req,
   UseGuards,
-  BadRequestException,
 } from '@nestjs/common';
 import { ApiResponse } from '@nestjs/swagger';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
@@ -32,17 +31,13 @@ export class StorageRecordsController {
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
   @HttpCode(HttpStatus.OK)
+  @ApiEmptyCommandBody()
   async signRecord(
     @Param('key') key: string,
     @Body() body: unknown,
     @Req() req: AuthenticatedRequest
   ) {
-    // The signed-by identity comes exclusively from the authenticated request.
-    if (
-      body != null &&
-      (typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length)
-    )
-      throw new BadRequestException('Signing does not accept a supplied actor');
+    assertEmptyCommandBody(body);
     return (await this.records.mutate(key, 'sign', req.session, req.ip ?? 'unknown')).record;
   }
 

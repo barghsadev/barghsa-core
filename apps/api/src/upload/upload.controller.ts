@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import {
   Body,
   Controller,
@@ -25,7 +26,7 @@ import {
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { UploadService } from './upload.service.js';
 import { UPLOAD_CATEGORIES } from './upload.config.js';
-import { PresignedUrlRequestSchema } from './upload.types.js';
+import { PresignedUrlRequestSchema, RecordUploadRequestSchema } from './upload.types.js';
 import { readCappedBytes } from '../storage/read-capped-bytes.js';
 import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { ErrorCodes } from '@barghsa/shared/errors';
@@ -102,6 +103,7 @@ export class UploadController {
 
   @Post('presigned-url')
   @HttpCode(HttpStatus.OK)
+  @ApiZodBody(PresignedUrlRequestSchema)
   getPresignedUrl(@Body() raw: unknown, @Req() actor: AuthenticatedRequest) {
     return this.uploads.getPresignedUrl(raw, actor);
   }
@@ -158,6 +160,7 @@ export class UploadController {
       ],
     },
   })
+  @ApiZodBody(RecordUploadRequestSchema)
   recordUpload(
     @Param('key') key: string,
     @Body() raw: unknown,

@@ -293,6 +293,7 @@ export class KnowledgeBasesController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Update a knowledge base (admin)' })
   @ApiResponse({ status: 200, description: 'Knowledge base updated.' })
+  @ApiZodBody(UpdateKnowledgeBaseSchema)
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -351,6 +352,7 @@ export class KnowledgeBasesController {
       'pipeline starts at `pending`. Attaching an already-attached key is a no-op.',
   })
   @ApiResponse({ status: 200, description: 'The document link.' })
+  @ApiZodBody(AttachDocumentSchema)
   async attachDocument(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -464,6 +466,7 @@ export class KbGroupsController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create a KB group (admin)' })
   @ApiResponse({ status: 201, description: 'KB group created.' })
+  @ApiZodBody(CreateKbGroupSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateKbGroupSchema>
@@ -488,6 +491,7 @@ export class KbGroupsController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Update a KB group (admin)' })
   @ApiResponse({ status: 200, description: 'KB group updated.' })
+  @ApiZodBody(UpdateKbGroupSchema)
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -533,6 +537,7 @@ export class KbGroupsController {
     description: 'Both the group and the KB must exist. Idempotent.',
   })
   @ApiResponse({ status: 204, description: 'KB linked into group.' })
+  @ApiZodBody(AddGroupMemberSchema)
   async addMember(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,

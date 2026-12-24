@@ -30,7 +30,7 @@ import {
 import { ApiBody, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { ApiResponseSchemaHost } from '@nestjs/swagger';
 import { ProfilesService } from './profiles.service.js';
-import { LegalProfilesService } from './legal-profiles.service.js';
+import { legalProfileInput, LegalProfilesService } from './legal-profiles.service.js';
 import { SessionAuthGuard } from '../session/session.guard.js';
 import type { AuthenticatedRequest } from '../session/session.guard.js';
 import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
@@ -76,6 +76,13 @@ const journeyResponseSchema: ApiResponseSchemaHost['schema'] = {
     },
   },
 };
+
+const startOnboardingInput = z.strictObject({
+  profileType: z
+    .string()
+    .transform((value) => value.toUpperCase())
+    .pipe(z.enum(['INDIVIDUAL', 'LEGAL'])),
+});
 
 @ApiTags('Onboarding')
 @Controller('api/onboarding')
@@ -241,18 +248,12 @@ export class OnboardingController {
   })
   @ApiResponse({ status: 400, description: 'Invalid profile type' })
   @ApiResponse({ status: 401, description: 'Not authenticated' })
+  @ApiZodBody(startOnboardingInput)
   async startOnboarding(
     @Body() body: unknown,
     @Req() req: AuthenticatedRequest
   ): Promise<{ profileId: string; profileType: 'INDIVIDUAL' | 'LEGAL'; isDefault: boolean }> {
-    const parsed = z
-      .strictObject({
-        profileType: z
-          .string()
-          .transform((value) => value.toUpperCase())
-          .pipe(z.enum(['INDIVIDUAL', 'LEGAL'])),
-      })
-      .safeParse(body);
+    const parsed = startOnboardingInput.safeParse(body);
     const profileType = parsed.success ? parsed.data.profileType : undefined;
 
     if (profileType !== 'INDIVIDUAL' && profileType !== 'LEGAL') {
@@ -379,6 +380,7 @@ export class OnboardingController {
   @ApiResponse({ status: 401, description: 'Not authenticated' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
   @ApiResponse({ status: 409, description: 'National identifier already registered' })
+  @ApiZodBody(legalProfileInput)
   async saveLegalProfile(
     @Param('profileId', new ParseUUIDPipe()) profileId: string,
     @Body() body: unknown,

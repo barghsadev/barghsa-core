@@ -79,6 +79,42 @@ function mapLegalProfileRow(row: Record<string, unknown>): LegalProfileRow {
   };
 }
 
+export const legalProfileInput = z.strictObject({
+  documents: z.array(z.string().min(1).max(512)).max(5).optional(),
+  draftVersion: z.number().int().min(0).max(2147483647).optional(),
+  legalName: z.string().trim().min(1).max(200),
+  nationalIdentifier: z
+    .string()
+    .trim()
+    .refine(validateLegalNationalIdentifier, 'Invalid national identifier format'),
+  registrationNumber: z.string().trim().min(1).max(50),
+  companyTypeId: z.string().trim().min(1).max(100),
+  registrationDate: z.string().date().optional(),
+  economicCode: z.string().trim().max(50).optional(),
+  officialPhone: z.string().trim().max(30).optional(),
+  officialEmail: z.string().trim().email().max(254).optional(),
+  officialProvinceId: z.string().uuid(),
+  officialCityId: z.string().uuid(),
+  officialFullAddress: z.string().trim().min(1).max(500),
+  officialPostalCode: z.string().trim().refine(validatePostalCode, 'Invalid postal code format'),
+  representativeHonorific: z.string().trim().max(50).optional(),
+  representativeFirstName: z.string().trim().min(1).max(100),
+  representativeLastName: z.string().trim().min(1).max(100),
+  representativeNationalId: z
+    .string()
+    .trim()
+    .refine(validateNationalId, 'Invalid representative national ID'),
+  representativeProvinceId: z.string().uuid(),
+  representativeCityId: z.string().uuid(),
+  representativeFullAddress: z.string().trim().min(1).max(500),
+  representativePostalCode: z
+    .string()
+    .trim()
+    .refine(validatePostalCode, 'Invalid representative postal code'),
+  representativeTitle: z.string().trim().min(1).max(100),
+  representativeRelationship: z.string().trim().min(1).max(100),
+});
+
 @Injectable()
 export class LegalProfilesService {
   private readonly logger = new Logger(LegalProfilesService.name);
@@ -170,46 +206,7 @@ export class LegalProfilesService {
       );
     }
 
-    const parsed = z
-      .strictObject({
-        documents: z.array(z.string().min(1).max(512)).max(5).optional(),
-        draftVersion: z.number().int().min(0).max(2147483647).optional(),
-        legalName: z.string().trim().min(1).max(200),
-        nationalIdentifier: z
-          .string()
-          .trim()
-          .refine(validateLegalNationalIdentifier, 'Invalid national identifier format'),
-        registrationNumber: z.string().trim().min(1).max(50),
-        companyTypeId: z.string().trim().min(1).max(100),
-        registrationDate: z.string().date().optional(),
-        economicCode: z.string().trim().max(50).optional(),
-        officialPhone: z.string().trim().max(30).optional(),
-        officialEmail: z.string().trim().email().max(254).optional(),
-        officialProvinceId: z.string().uuid(),
-        officialCityId: z.string().uuid(),
-        officialFullAddress: z.string().trim().min(1).max(500),
-        officialPostalCode: z
-          .string()
-          .trim()
-          .refine(validatePostalCode, 'Invalid postal code format'),
-        representativeHonorific: z.string().trim().max(50).optional(),
-        representativeFirstName: z.string().trim().min(1).max(100),
-        representativeLastName: z.string().trim().min(1).max(100),
-        representativeNationalId: z
-          .string()
-          .trim()
-          .refine(validateNationalId, 'Invalid representative national ID'),
-        representativeProvinceId: z.string().uuid(),
-        representativeCityId: z.string().uuid(),
-        representativeFullAddress: z.string().trim().min(1).max(500),
-        representativePostalCode: z
-          .string()
-          .trim()
-          .refine(validatePostalCode, 'Invalid representative postal code'),
-        representativeTitle: z.string().trim().min(1).max(100),
-        representativeRelationship: z.string().trim().min(1).max(100),
-      })
-      .safeParse(input);
+    const parsed = legalProfileInput.safeParse(input);
     if (!parsed.success) {
       throw new HttpException(
         {

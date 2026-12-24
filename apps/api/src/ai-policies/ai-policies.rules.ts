@@ -12,7 +12,7 @@ const stringList = (field: string) =>
  * service (authoritative cross-validation on update, where the stored
  * policy_type is known) so both enforce the same per-kind contract.
  */
-export const rulesSchemas: Record<PolicyType, z.ZodType> = {
+export const rulesSchemas = {
   allowed_topics: z
     .object({
       topics: stringList('topic'),
@@ -44,7 +44,7 @@ export const rulesSchemas: Record<PolicyType, z.ZodType> = {
       windowSeconds: z.number().int().min(1).max(3600),
     })
     .strict(),
-};
+} satisfies Record<PolicyType, z.ZodType>;
 
 /** Flattened zod issues for client-facing validation detail. */
 export function rulesErrorDetails(issues: z.ZodIssue[]): Array<{ path: string; message: string }> {

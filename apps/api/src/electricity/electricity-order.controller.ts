@@ -314,6 +314,7 @@ export class ElectricityOrderController {
     status: 200,
     description: 'Private progress discarded; business records unchanged.',
   })
+  @ApiZodBody(discardInput.unwrap(), { required: false })
   discardDraft(
     @Param('mode') mode: string,
     @Query('profileId', new ParseUUIDPipe()) profileId: string,
@@ -376,6 +377,7 @@ export class ElectricityOrderController {
   @ApiHeader({ name: 'X-Draft-Revision', required: true })
   @ApiResponse({ status: 200, description: 'Discard confirmation and the empty slot revision.' })
   @ApiResponse({ status: 409, description: 'The draft revision is stale.' })
+  @ApiZodBody(discardInput.unwrap(), { required: false })
   discardGuardedDraft(
     @Param('mode') requestedMode: string,
     @Query('profileId', new ParseUUIDPipe()) profileId: string,

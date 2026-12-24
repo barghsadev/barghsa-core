@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import { rejectContentFields } from '../admin/content-input-fields.js';
 import {
@@ -188,6 +189,7 @@ export class AiModelsController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create an AI model (admin)' })
   @ApiResponse({ status: 201, description: 'AI model created (token stored encrypted).' })
+  @ApiZodBody(CreateAiModelSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateAiModelSchema>
@@ -220,6 +222,7 @@ export class AiModelsController {
       'token (encrypted at rest). Changing base URL or provider with a stored token requires explicit token re-entry or clearing.',
   })
   @ApiResponse({ status: 200, description: 'AI model updated (masked token preserved).' })
+  @ApiZodBody(UpdateAiModelSchema)
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,

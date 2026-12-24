@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { rejectContentFields } from '../admin/content-input-fields.js';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import {
@@ -163,6 +164,7 @@ export class AgentsController {
   @RequiresStepUp()
   @ApiOperation({ summary: 'Create an AI agent (admin)' })
   @ApiResponse({ status: 201, description: 'AI agent created, KBs/policies linked.' })
+  @ApiZodBody(CreateAgentSchema)
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() body: z.infer<typeof CreateAgentSchema>
@@ -217,6 +219,7 @@ export class AgentsController {
       'multi-select form); omit them to leave links untouched.',
   })
   @ApiResponse({ status: 200, description: 'AI agent updated.' })
+  @ApiZodBody(UpdateAgentSchema)
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -288,6 +291,7 @@ export class AgentsController {
     description: 'Both the agent and the KB must exist. Idempotent.',
   })
   @ApiResponse({ status: 204, description: 'Knowledge base linked to agent.' })
+  @ApiZodBody(AddAgentKbSchema)
   async addKb(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,
@@ -347,6 +351,7 @@ export class AgentsController {
     description: 'Both the agent and the policy must exist. Idempotent.',
   })
   @ApiResponse({ status: 204, description: 'Policy linked to agent.' })
+  @ApiZodBody(AddAgentPolicySchema)
   async addPolicy(
     @Req() req: AuthenticatedRequest,
     @Param('id') id: string,

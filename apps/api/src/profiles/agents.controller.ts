@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { privateLogId } from '@barghsa/shared/log-privacy';
 import { z } from 'zod';
 import { RequiresStepUp, StepUpGuard } from '../session/step-up.guard.js';
@@ -24,6 +25,23 @@ import { RateLimit } from '../rate-limit/rate-limit.decorator.js';
 import { ErrorCodes } from '@barghsa/shared/errors';
 import { InputFieldException } from '../common/input-field.exception.js';
 import { ApiEmptyCommandBody, assertEmptyCommandBody } from '../common/empty-command-body.js';
+
+const invitationInput = z.strictObject({
+  username: z.string().min(1).max(254),
+  role: z.enum(['Manager', 'Finance', 'Legal']),
+  message: z
+    .string()
+    .max(1000)
+    .refine((value) => !value.includes('\0'))
+    .optional(),
+});
+
+const agentRolesInput = z.strictObject({
+  roles: z
+    .array(z.enum(['Manager', 'Finance', 'Legal']))
+    .min(1)
+    .max(3),
+});
 
 @ApiTags('Agents')
 @Controller('api/profiles/:profileId')
@@ -106,22 +124,13 @@ export class AgentsController {
   @ApiResponse({ status: 404, description: 'Profile not found.' })
   @ApiResponse({ status: 409, description: 'User already an agent or has a pending invitation.' })
   @ApiResponse({ status: 429, description: 'Rate limit exceeded.' })
+  @ApiZodBody(invitationInput)
   async createInvitation(
     @Param('profileId') profileId: string,
     @Body() body: unknown,
     @Req() req: AuthenticatedRequest
   ) {
-    const parsed = z
-      .strictObject({
-        username: z.string().min(1).max(254),
-        role: z.enum(['Manager', 'Finance', 'Legal']),
-        message: z
-          .string()
-          .max(1000)
-          .refine((value) => !value.includes('\0'))
-          .optional(),
-      })
-      .safeParse(body);
+    const parsed = invitationInput.safeParse(body);
     if (!parsed.success)
       throw new InputFieldException(
         parsed.error.issues.flatMap((issue) =>
@@ -188,20 +197,14 @@ export class AgentsController {
   @HttpCode(200)
   @RequiresStepUp()
   @UseGuards(StepUpGuard)
+  @ApiZodBody(agentRolesInput)
   async setAgentRoles(
     @Param('profileId') profileId: string,
     @Param('userId') targetUserId: string,
     @Body() body: unknown,
     @Req() req: AuthenticatedRequest
   ) {
-    const parsed = z
-      .strictObject({
-        roles: z
-          .array(z.enum(['Manager', 'Finance', 'Legal']))
-          .min(1)
-          .max(3),
-      })
-      .safeParse(body);
+    const parsed = agentRolesInput.safeParse(body);
     if (!parsed.success)
       throw new InputFieldException(
         parsed.error.issues.flatMap((issue) => (issue.path[0] === 'roles' ? ['roles'] : []))

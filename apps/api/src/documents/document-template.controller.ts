@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import {
   BadRequestException,
   Body,
@@ -18,6 +19,7 @@ import {
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
+import { ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { hasStaffPermission } from '../session/staff-permissions.js';
 import { SessionAuthGuard, type AuthenticatedRequest } from '../session/session.guard.js';
 import { RequiresStepUp, StepUpGuard } from '../session/step-up.guard.js';
@@ -98,6 +100,7 @@ export class DocumentTemplateController {
   @Post()
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
+  @ApiZodBody(metadataSchema)
   create(@Req() request: AuthenticatedRequest, @Body() body: unknown) {
     this.authorize(request);
     return this.templates.create(
@@ -110,6 +113,7 @@ export class DocumentTemplateController {
   @Put(':id')
   @UseGuards(StepUpGuard)
   @RequiresStepUp()
+  @ApiZodBody(metadataSchema)
   update(
     @Req() request: AuthenticatedRequest,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -125,6 +129,22 @@ export class DocumentTemplateController {
   }
 
   @Post(':id/versions')
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        changeSummary: { type: 'string', maxLength: 500 },
+        retainedFileIds: {
+          type: 'string',
+          maxLength: 8192,
+          description: 'JSON array of at most five retained file UUIDs',
+        },
+        files: { type: 'array', maxItems: 5, items: { type: 'string', format: 'binary' } },
+      },
+    },
+  })
   @HttpCode(201)
   @UseGuards(StepUpGuard)
   @RequiresStepUp()

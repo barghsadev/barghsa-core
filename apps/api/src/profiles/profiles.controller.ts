@@ -93,6 +93,10 @@ const ownershipDecisionResponse = (status: 'Completed' | 'Declined' | 'Cancelled
     },
   });
 
+const ownershipTransferInput = z.strictObject({
+  newOwnerUserId: z.string().trim().min(1).max(128),
+});
+
 @ApiTags('Profiles')
 @Controller('api/profiles')
 @UseGuards(SessionAuthGuard)
@@ -776,6 +780,7 @@ export class ProfilesController {
   @ApiResponse({ status: 403, description: 'Only the profile owner can initiate transfer' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
   @ApiResponse({ status: 409, description: 'A pending transfer already exists' })
+  @ApiZodBody(ownershipTransferInput)
   async initiateOwnershipTransfer(
     @Param('profileId') profileId: string,
     @Body() body: unknown,
@@ -783,9 +788,7 @@ export class ProfilesController {
   ) {
     const userId = req.session.userId;
 
-    const parsed = z
-      .strictObject({ newOwnerUserId: z.string().trim().min(1).max(128) })
-      .safeParse(body);
+    const parsed = ownershipTransferInput.safeParse(body);
     if (!parsed.success || !z.uuid().safeParse(profileId).success) {
       throw new HttpException(
         {

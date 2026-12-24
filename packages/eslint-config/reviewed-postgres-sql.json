@@ -61,7 +61,7 @@
   "apps/api/src/solar/solar-postal.service.ts": "e95c987fe02fadd3f6c2839bc11f3645faec5d7f09b6150e0247e23070bad99e",
   "apps/api/src/telegram/telegram-links.service.ts": "d7e56e200eae3c9291cb4ca2f701491a5e1911a38f55d189a99b98db47690000",
   "apps/api/src/telegram/telegram-runtime.service.ts": "2eddb42ee968aea19278fa0888362c1270ab7a5de962c1c76795434e191c0ad7",
-  "apps/api/src/tickets/tickets.controller.ts": "2e33249aa91a7a8274cc33af90ff124964a95bb6aece847553765d94a5ea31a5",
+  "apps/api/src/tickets/tickets.controller.ts": "0523e68de48a76f76619a465a46d1f60a5a10d433b17281ceec0bbdfff61d843",
   "apps/api/src/tickets/tickets.service.ts": "f662c76c820e143b33b6e2ce57665b1800dd547026e74a0e390ab4fd73c9d15c",
   "apps/api/src/tos/tos-acceptance.ts": "82296ce0bddc404317012e10e411f11fb4c5bbc4135cdf1471442091641158a5",
   "apps/api/src/tos/tos.service.ts": "66ac750d240baf9e5eff828a2cc3ad5a2abf747cab6f1c8cfeb41929906f2f69",

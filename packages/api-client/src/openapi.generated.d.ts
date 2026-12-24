@@ -11976,7 +11976,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    agentId: string | null;
+                };
+            };
+        };
         responses: {
             /** @description Slot assignment updated. */
             200: {
@@ -12012,7 +12019,27 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default  */
+                    description?: string;
+                    enabled?: boolean;
+                    kbGroupIds?: string[];
+                    kbIds?: string[];
+                    /** @enum {string} */
+                    linkMode?: "any_kb" | "all_kbs";
+                    maxTokens?: number | null;
+                    /** Format: uuid */
+                    modelId: string;
+                    policyGroupIds?: string[];
+                    policyIds?: string[];
+                    systemPrompt?: string;
+                    temperature?: number | null;
+                    title: string;
+                };
+            };
+        };
         responses: {
             /** @description AI agent created, KBs/policies linked. */
             201: {
@@ -12069,7 +12096,26 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string;
+                    enabled?: boolean;
+                    kbGroupIds?: string[];
+                    kbIds?: string[];
+                    /** @enum {string} */
+                    linkMode?: "any_kb" | "all_kbs";
+                    maxTokens?: number | null;
+                    /** Format: uuid */
+                    modelId?: string;
+                    policyGroupIds?: string[];
+                    policyIds?: string[];
+                    systemPrompt?: string;
+                    temperature?: number | null;
+                    title?: string;
+                };
+            };
+        };
         responses: {
             /** @description AI agent updated. */
             200: {
@@ -12113,7 +12159,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    kbId: string;
+                };
+            };
+        };
         responses: {
             /** @description Knowledge base linked to agent. */
             204: {
@@ -12158,7 +12211,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    policyId: string;
+                };
+            };
+        };
         responses: {
             /** @description Policy linked to agent. */
             204: {
@@ -12219,7 +12279,22 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    apiToken?: string;
+                    baseUrl: string;
+                    config?: {
+                        max_tokens: number;
+                        temperature: number;
+                    };
+                    modelName: string;
+                    /** @enum {string} */
+                    providerType: "openai_compatible" | "anthropic";
+                    title: string;
+                };
+            };
+        };
         responses: {
             /** @description AI model created (token stored encrypted). */
             201: {
@@ -12259,7 +12334,23 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    apiToken?: string;
+                    baseUrl?: string;
+                    config?: {
+                        max_tokens: number;
+                        temperature: number;
+                    };
+                    isEnabled?: boolean;
+                    modelName?: string;
+                    /** @enum {string} */
+                    providerType?: "openai_compatible" | "anthropic";
+                    title?: string;
+                };
+            };
+        };
         responses: {
             /** @description AI model updated (masked token preserved). */
             200: {
@@ -12354,7 +12445,31 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    agentId: string;
+                    /** Format: uuid */
+                    conversationId?: string;
+                    message: string;
+                    /** Format: uuid */
+                    requestId: string;
+                    /** @enum {string} */
+                    slotKey?: "individual_chatbot" | "legal_entity_chatbot" | "staff_chatbot" | "website_chatbot" | "telegram_chatbot";
+                } | {
+                    /** Format: uuid */
+                    agent_id: string;
+                    /** Format: uuid */
+                    conversation_id?: string;
+                    message: string;
+                    /** Format: uuid */
+                    request_id?: string;
+                    /** @enum {string} */
+                    slot_key?: "individual_chatbot" | "legal_entity_chatbot" | "staff_chatbot" | "website_chatbot" | "telegram_chatbot";
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20077,7 +20192,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20113,7 +20234,19 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    documentId?: string;
+                    /** Format: date-time */
+                    expiresAt?: string | null;
+                    /** Format: uuid */
+                    profileId?: string;
+                    reason: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -20132,7 +20265,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    note: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20168,7 +20307,15 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    approvalNote: string;
+                    legalHold: boolean;
+                    retentionYears: number;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20202,7 +20349,17 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    category: "general" | "contract" | "invoice";
+                    /** @default  */
+                    description?: string;
+                    title: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -20240,7 +20397,17 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    category: "general" | "contract" | "invoice";
+                    /** @default  */
+                    description?: string;
+                    title: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20259,7 +20426,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    changeSummary?: string;
+                    files?: string[];
+                    /** @description JSON array of at most five retained file UUIDs */
+                    retainedFileIds?: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -20314,7 +20490,34 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    businessRecordId?: string;
+                    /** @enum {string} */
+                    businessRecordType: "contract" | "invoice" | "order" | "solar_request" | "standalone";
+                    /**
+                     * @default document
+                     * @enum {string}
+                     */
+                    category?: "document" | "image" | "video" | "contract";
+                    contentType: string;
+                    /** @enum {string} */
+                    contractRole?: "original" | "signed" | "amendment";
+                    /** Format: uuid */
+                    contractVersionId?: string;
+                    fileName: string;
+                    fileSize: number;
+                    /** Format: uuid */
+                    idempotencyKey: string;
+                    /** Format: uuid */
+                    profileId?: string;
+                    /** Format: uuid */
+                    supersedesDocumentId?: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -20352,7 +20555,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: number;
+                    /** Format: uuid */
+                    idempotencyKey: string;
+                    reason?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -20409,7 +20621,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: number;
+                    /** Format: uuid */
+                    idempotencyKey: string;
+                    reason?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -21644,7 +21865,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    nameEn: string;
+                    nameFa: string;
+                };
+            };
+        };
         responses: {
             /** @description Province created. */
             201: {
@@ -21750,7 +21978,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    nameEn?: string;
+                    nameFa?: string;
+                    /** @enum {string} */
+                    status?: "active" | "inactive";
+                };
+            };
+        };
         responses: {
             /** @description Province updated. */
             200: {
@@ -21820,7 +22057,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    nameEn: string;
+                    nameFa: string;
+                };
+            };
+        };
         responses: {
             /** @description City created. */
             201: {
@@ -21861,7 +22105,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    cities: {
+                        nameEn: string;
+                        nameFa: string;
+                    }[];
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -21948,7 +22201,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    nameEn?: string;
+                    nameFa?: string;
+                    /** @enum {string} */
+                    status?: "active" | "inactive";
+                };
+            };
+        };
         responses: {
             /** @description City updated. */
             200: {
@@ -22747,7 +23009,15 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default  */
+                    description?: string;
+                    title: string;
+                };
+            };
+        };
         responses: {
             /** @description KB group created. */
             201: {
@@ -22787,7 +23057,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string;
+                    title?: string;
+                };
+            };
+        };
         responses: {
             /** @description KB group updated. */
             200: {
@@ -22831,7 +23108,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    kbId: string;
+                };
+            };
+        };
         responses: {
             /** @description KB linked into group. */
             204: {
@@ -23012,7 +23296,29 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    audience?: "admin" | "staff" | "customer" | "public";
+                    chunkingStrategy?: {
+                        overlap: number;
+                        size: number;
+                    };
+                    description?: string;
+                    isEnabled?: boolean;
+                    sourceConfig?: {
+                        /** Format: starts_with */
+                        apiUrl?: string;
+                        urls?: string[];
+                    };
+                    /** @enum {string} */
+                    sourceType?: "document" | "url" | "api";
+                    title?: string;
+                    vectorEmbeddingModel?: string | null;
+                };
+            };
+        };
         responses: {
             /** @description Knowledge base updated. */
             200: {
@@ -23056,7 +23362,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    storageKey: string;
+                };
+            };
+        };
         responses: {
             /** @description The document link. */
             200: {
@@ -24157,7 +24469,39 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default  */
+                    description?: string;
+                    enabled?: boolean;
+                    /** @enum {string} */
+                    policyType: "allowed_topics" | "disallowed_actions" | "data_access_scope" | "response_style" | "content_filter" | "output_format" | "rate_limit";
+                    priority?: number;
+                    rules: {
+                        topics: string[];
+                    } | {
+                        actions: string[];
+                    } | {
+                        scopes: string[];
+                    } | {
+                        language?: string;
+                        maxLength?: number;
+                        requireSources?: boolean;
+                        tone: string;
+                    } | {
+                        blockedTerms: string[];
+                    } | {
+                        /** @enum {string} */
+                        format: "plain_text" | "json_object";
+                    } | {
+                        maxRequests: number;
+                        windowSeconds: number;
+                    };
+                    title: string;
+                };
+            };
+        };
         responses: {
             /** @description AI policy created. */
             201: {
@@ -24197,7 +24541,38 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string;
+                    enabled?: boolean;
+                    /** @enum {string} */
+                    policyType?: "allowed_topics" | "disallowed_actions" | "data_access_scope" | "response_style" | "content_filter" | "output_format" | "rate_limit";
+                    priority?: number;
+                    rules?: {
+                        topics: string[];
+                    } | {
+                        actions: string[];
+                    } | {
+                        scopes: string[];
+                    } | {
+                        language?: string;
+                        maxLength?: number;
+                        requireSources?: boolean;
+                        tone: string;
+                    } | {
+                        blockedTerms: string[];
+                    } | {
+                        /** @enum {string} */
+                        format: "plain_text" | "json_object";
+                    } | {
+                        maxRequests: number;
+                        windowSeconds: number;
+                    };
+                    title?: string;
+                };
+            };
+        };
         responses: {
             /** @description AI policy updated. */
             200: {
@@ -24264,7 +24639,15 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @default  */
+                    description?: string;
+                    title: string;
+                };
+            };
+        };
         responses: {
             /** @description AI policy group created. */
             201: {
@@ -24304,7 +24687,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    description?: string;
+                    title?: string;
+                };
+            };
+        };
         responses: {
             /** @description AI policy group updated. */
             200: {
@@ -24348,7 +24738,15 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    policyId: string;
+                    priorityOverride?: number | null;
+                };
+            };
+        };
         responses: {
             /** @description Policy linked into group. */
             204: {
@@ -26104,7 +26502,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -26699,7 +27101,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    accessKeyId: string;
+                    bucket: string;
+                    endpoint: string;
+                    forcePathStyle: boolean;
+                    privateEndpointUrl: string;
+                    publicEndpointUrl: string;
+                    region: string;
+                    secretAccessKey?: string;
+                    version: number;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -26802,7 +27218,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    hours: number;
+                    version: number;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -26940,7 +27363,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -26957,7 +27384,21 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    accessKeyId: string;
+                    bucket: string;
+                    endpoint: string;
+                    forcePathStyle: boolean;
+                    privateEndpointUrl: string;
+                    publicEndpointUrl: string;
+                    region: string;
+                    secretAccessKey?: string;
+                    version: number;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -28325,7 +28766,15 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                    /** Format: uuid */
+                    requestId: string;
+                };
+            };
+        };
         responses: {
             /** @description A checked answer as JSON, or delta/complete SSE events when requested. */
             200: {
@@ -31297,7 +31746,34 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    businessRecordId?: string;
+                    /** @enum {string} */
+                    businessRecordType: "contract" | "invoice" | "order" | "solar_request" | "standalone";
+                    /**
+                     * @default document
+                     * @enum {string}
+                     */
+                    category?: "document" | "image" | "video" | "contract";
+                    contentType: string;
+                    /** @enum {string} */
+                    contractRole?: "original" | "signed" | "amendment";
+                    /** Format: uuid */
+                    contractVersionId?: string;
+                    fileName: string;
+                    fileSize: number;
+                    /** Format: uuid */
+                    idempotencyKey: string;
+                    /** Format: uuid */
+                    profileId?: string;
+                    /** Format: uuid */
+                    supersedesDocumentId?: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -31335,7 +31811,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: number;
+                    /** Format: uuid */
+                    idempotencyKey: string;
+                    reason?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -31392,7 +31877,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    expectedRevision: number;
+                    /** Format: uuid */
+                    idempotencyKey: string;
+                    reason?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -31645,7 +32139,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             /** @description Private progress discarded; business records unchanged. */
             200: {
@@ -31756,7 +32254,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             /** @description Discard confirmation and the empty slot revision. */
             200: {
@@ -33732,7 +34234,42 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    companyTypeId: string;
+                    documents?: string[];
+                    draftVersion?: number;
+                    economicCode?: string;
+                    legalName: string;
+                    nationalIdentifier: string;
+                    /** Format: uuid */
+                    officialCityId: string;
+                    /** Format: email */
+                    officialEmail?: string;
+                    officialFullAddress: string;
+                    officialPhone?: string;
+                    officialPostalCode: string;
+                    /** Format: uuid */
+                    officialProvinceId: string;
+                    /** Format: date */
+                    registrationDate?: string;
+                    registrationNumber: string;
+                    /** Format: uuid */
+                    representativeCityId: string;
+                    representativeFirstName: string;
+                    representativeFullAddress: string;
+                    representativeHonorific?: string;
+                    representativeLastName: string;
+                    representativeNationalId: string;
+                    representativePostalCode: string;
+                    /** Format: uuid */
+                    representativeProvinceId: string;
+                    representativeRelationship: string;
+                    representativeTitle: string;
+                };
+            };
+        };
         responses: {
             /** @description Legal profile saved. */
             200: {
@@ -33786,7 +34323,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    profileType: string;
+                };
+            };
+        };
         responses: {
             /** @description Draft profile created. */
             201: {
@@ -34878,7 +35421,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    roles: ("Manager" | "Finance" | "Legal")[];
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -34897,7 +35446,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    message?: string;
+                    /** @enum {string} */
+                    role: "Manager" | "Finance" | "Legal";
+                    username: string;
+                };
+            };
+        };
         responses: {
             /** @description Invitation created. */
             201: {
@@ -35110,7 +35668,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    newOwnerUserId: string;
+                };
+            };
+        };
         responses: {
             /** @description Ownership transfer initiated. */
             201: {
@@ -35239,7 +35803,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -37129,7 +37699,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    message: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -38427,7 +39003,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -39353,7 +39933,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    replyIds: string[];
+                };
+            };
+        };
         responses: {
             /** @description Matching unread replies marked as read. */
             204: {
@@ -39633,7 +40219,27 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    category?: "document" | "image" | "video" | "contract" | "general";
+                    contentType: string;
+                    fileName: string;
+                    fileSize: number;
+                    metadata?: {
+                        description?: string;
+                        recordId?: string;
+                        recordType?: string;
+                    };
+                    /** Format: uuid */
+                    profileId?: string;
+                    purpose?: string;
+                    /** Format: uuid */
+                    ticketId?: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -39675,7 +40281,22 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    category?: "document" | "image" | "video" | "contract" | "general";
+                    contentType?: string;
+                    fileName?: string;
+                    fileSize?: number;
+                    /** Format: uuid */
+                    profileId?: string;
+                    purpose?: string;
+                    /** Format: uuid */
+                    ticketId?: string;
+                };
+            };
+        };
         responses: {
             /** @description Recorded, or pending scan with an owner-scoped job ID. Repeat recording after the job completes. */
             200: {
@@ -40164,7 +40785,31 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    agentId: string;
+                    /** Format: uuid */
+                    conversationId?: string;
+                    message: string;
+                    /** Format: uuid */
+                    requestId: string;
+                    /** @enum {string} */
+                    slotKey?: "individual_chatbot" | "legal_entity_chatbot" | "staff_chatbot" | "website_chatbot" | "telegram_chatbot";
+                } | {
+                    /** Format: uuid */
+                    agent_id: string;
+                    /** Format: uuid */
+                    conversation_id?: string;
+                    message: string;
+                    /** Format: uuid */
+                    request_id?: string;
+                    /** @enum {string} */
+                    slot_key?: "individual_chatbot" | "legal_entity_chatbot" | "staff_chatbot" | "website_chatbot" | "telegram_chatbot";
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -40181,7 +40826,27 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    category?: "document" | "image" | "video" | "contract" | "general";
+                    contentType: string;
+                    fileName: string;
+                    fileSize: number;
+                    metadata?: {
+                        description?: string;
+                        recordId?: string;
+                        recordType?: string;
+                    };
+                    /** Format: uuid */
+                    profileId?: string;
+                    purpose?: string;
+                    /** Format: uuid */
+                    ticketId?: string;
+                };
+            };
+        };
         responses: {
             201: {
                 headers: {

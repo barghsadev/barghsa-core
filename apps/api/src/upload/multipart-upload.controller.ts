@@ -1,3 +1,5 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
+import { PresignedUrlRequestSchema } from './upload.types.js';
 import {
   Body,
   Controller,
@@ -24,6 +26,7 @@ export class MultipartUploadController {
   constructor(@Inject(UploadService) private readonly uploads: UploadService) {}
 
   @Post('start')
+  @ApiZodBody(PresignedUrlRequestSchema)
   start(@Body() body: unknown, @Req() actor: AuthenticatedRequest) {
     return this.uploads.startMultipart(body, actor);
   }

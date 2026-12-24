@@ -1,3 +1,4 @@
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
 import { Readable } from 'node:stream';
 import {
   Body,
@@ -51,6 +52,7 @@ export class AiKnowledgeChatController {
     },
   })
   @ApiOperation({ summary: 'Ask a read-only question using published shared knowledge bases' })
+  @ApiZodBody(QuestionSchema)
   async ask(@Req() req: AuthenticatedRequest, @Body() body: unknown) {
     const started = Date.now();
     const parsed = QuestionSchema.safeParse(body);
