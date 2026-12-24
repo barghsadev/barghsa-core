@@ -219,7 +219,10 @@ export class ServiceWorkflowController {
       type: 'object',
       additionalProperties: false,
       required: ['policy', 'expectedVersion'],
-      properties: { policy, expectedVersion: { type: 'integer', minimum: 0 } },
+      properties: {
+        policy,
+        expectedVersion: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
+      },
     },
   })
   @ApiResponse({ status: 200, schema: view })

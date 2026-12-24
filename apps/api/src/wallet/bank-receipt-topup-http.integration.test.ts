@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHttpFixture } from '../test/http-fixture.js';
 import { BANK_RECEIPT_STORAGE_PURPOSE, parseBankReceiptTopUpReview } from '@barghsa/shared/finance';
 
@@ -11,30 +11,30 @@ afterAll(async () => {
   await http?.close();
 });
 
-async function seed() {
+async function seed(server = http) {
   const userId = randomUUID();
   const profileId = randomUUID();
   const sessionId = randomUUID();
   const csrf = randomUUID();
   const attachmentKey = `uploads/document/${randomUUID()}.pdf`;
   const idempotencyKey = randomUUID();
-  await http.pool.query(
+  await server.pool.query(
     "INSERT INTO users(user_id,username,password_hash) VALUES ($1,$1,'test-only')",
     [userId]
   );
-  await http.pool.query("INSERT INTO profiles(id,user_id,status) VALUES ($1,$2,'ACTIVE')", [
+  await server.pool.query("INSERT INTO profiles(id,user_id,status) VALUES ($1,$2,'ACTIVE')", [
     profileId,
     userId,
   ]);
-  await http.pool.query('INSERT INTO user_profile_contexts(user_id,profile_id) VALUES ($1,$2)', [
+  await server.pool.query('INSERT INTO user_profile_contexts(user_id,profile_id) VALUES ($1,$2)', [
     userId,
     profileId,
   ]);
-  await http.pool.query(
+  await server.pool.query(
     "INSERT INTO sessions(session_id,user_id,csrf_token,family_id,expires_at,idle_deadline) VALUES ($1,$2,$3,$1,NOW()+INTERVAL '1 hour',NOW()+INTERVAL '30 minutes')",
     [sessionId, userId, csrf]
   );
-  await http.pool.query(
+  await server.pool.query(
     `INSERT INTO storage_records(storage_key,status,metadata,file_size,content_type,category,file_name)
      VALUES($1,'active',$2::jsonb,4096,'application/pdf','document','transfer.pdf')`,
     [
@@ -59,7 +59,7 @@ async function seed() {
     attachmentKey,
     customerNote: 'Branch transfer',
   };
-  const path = `${http.base}/api/wallet/${profileId}/bank-receipt-top-ups`;
+  const path = `${server.base}/api/wallet/${profileId}/bank-receipt-top-ups`;
   return { profileId, idempotencyKey, attachmentKey, headers, details, path };
 }
 
@@ -165,18 +165,73 @@ it('reviews the bank receipt and requires its exact hash before Pending submissi
 });
 
 for (const flow of ['wallet', 'invoice'] as const) {
-  async function receiptFixture() {
-    const input = await seed();
+  async function receiptFixture(server = http) {
+    const input = await seed(server);
     const invoiceId = randomUUID();
     if (flow === 'invoice')
-      await http.pool.query(
+      await server.pool.query(
         "INSERT INTO invoices(id,profile_id,state,total_amount) VALUES ($1,$2,'Unpaid',1000)",
         [invoiceId, input.profileId]
       );
     return {
       ...input,
-      path: flow === 'wallet' ? input.path : `${http.base}/api/invoices/${invoiceId}/bank-receipts`,
+      path:
+        flow === 'wallet' ? input.path : `${server.base}/api/invoices/${invoiceId}/bank-receipts`,
     };
+  }
+  async function assertRejectedReceipt(server: typeof http, field: string, value: unknown) {
+    const input = await receiptFixture(server);
+    for (const review of [true, false]) {
+      const response = await fetch(`${input.path}${review ? '/review' : ''}`, {
+        method: 'POST',
+        headers: { ...input.headers, 'Idempotency-Key': input.idempotencyKey },
+        body: JSON.stringify({
+          ...input.details,
+          ...(review
+            ? flow === 'wallet'
+              ? { idempotencyKey: input.idempotencyKey }
+              : {}
+            : { expectedReviewHash: 'a'.repeat(64) }),
+          [field]: value,
+        }),
+      });
+      expect(response.status, await response.clone().text()).toBe(400);
+      const payload = await response.json();
+      expect(payload).toMatchObject({
+        error: { code: 'VALIDATION:INPUT:INVALID', fields: [field] },
+      });
+      expect(JSON.stringify(payload)).not.toContain('private');
+      expect(JSON.stringify(payload)).not.toContain('Bank\tName');
+    }
+    expect(
+      (
+        await server.pool.query('SELECT id FROM wallet_transactions WHERE wallet_id=$1', [
+          input.profileId,
+        ])
+      ).rows
+    ).toEqual([]);
+    expect(
+      (
+        await server.pool.query('SELECT id FROM bank_receipts WHERE profile_id=$1', [
+          input.profileId,
+        ])
+      ).rows
+    ).toEqual([]);
+    expect(
+      (
+        await server.pool.query(
+          'SELECT storage_key FROM bank_receipt_attachment_claims WHERE storage_key=$1',
+          [input.attachmentKey]
+        )
+      ).rows
+    ).toEqual([]);
+    expect(
+      (
+        await server.pool.query('SELECT status FROM storage_records WHERE storage_key=$1', [
+          input.attachmentKey,
+        ])
+      ).rows
+    ).toEqual([{ status: 'active' }]);
   }
   it.each([
     ['amount', '0'],
@@ -188,83 +243,50 @@ for (const flow of ['wallet', 'invoice'] as const) {
     ['attachmentKey', 'invalid-key'],
   ])(
     `${flow} identifies an invalid %s without claiming an attachment or writing money`,
-    async (field, value) => {
-      const input = await receiptFixture();
-      for (const review of [true, false]) {
-        const response = await fetch(`${input.path}${review ? '/review' : ''}`, {
+    (field, value) => assertRejectedReceipt(http, field, value)
+  );
+  // Each group exercises the real HTTP guard. Invoice submission permits
+  // ten requests per minute from one IP, regardless of the fixture user.
+  describe(`${flow} protected envelope`, () => {
+    let commandHttp: Awaited<ReturnType<typeof startHttpFixture>>;
+    beforeAll(async () => {
+      commandHttp = await startHttpFixture(process.env.TEST_DATABASE_URL!);
+    }, 40_000);
+    afterAll(async () => {
+      await commandHttp?.close();
+    });
+    it.each([
+      ['amount', Number.MAX_SAFE_INTEGER + 1],
+      ['amount', '9223372036854775808'],
+      ['payerReference', 'r'.repeat(129)],
+      ['attachmentKey', 'private'.repeat(30)],
+    ])(
+      `${flow} refuses an out-of-range %s before reserving an attachment or writing money`,
+      (field, value) => assertRejectedReceipt(commandHttp, field, value)
+    );
+    it.each(['missing hash', 'invalid hash', 'unknown key'])(
+      `${flow} retains a generic parse error for %s`,
+      async (kind) => {
+        const input = await receiptFixture(commandHttp);
+        const body = {
+          ...input.details,
+          amount: '0',
+          ...(kind === 'missing hash'
+            ? {}
+            : { expectedReviewHash: kind === 'invalid hash' ? 'bad' : 'a'.repeat(64) }),
+          ...(kind === 'unknown key' ? { private: 'must not be echoed' } : {}),
+        };
+        const response = await fetch(input.path, {
           method: 'POST',
           headers: { ...input.headers, 'Idempotency-Key': input.idempotencyKey },
-          body: JSON.stringify({
-            ...input.details,
-            ...(review
-              ? flow === 'wallet'
-                ? { idempotencyKey: input.idempotencyKey }
-                : {}
-              : { expectedReviewHash: 'a'.repeat(64) }),
-            [field]: value,
-          }),
+          body: JSON.stringify(body),
         });
-        expect(response.status, await response.clone().text()).toBe(400);
-        const payload = await response.json();
-        expect(payload).toMatchObject({
-          error: { code: 'VALIDATION:INPUT:INVALID', fields: [field] },
-        });
-        expect(JSON.stringify(payload)).not.toContain('private');
-        expect(JSON.stringify(payload)).not.toContain('Bank\tName');
+        expect(response.status).toBe(400);
+        const payload = (await response.json()) as { error: { code: string; fields?: unknown } };
+        expect(payload.error.code).toBe('VALIDATION:PARSE:ZOD_ERROR');
+        expect(payload.error.fields).toBeUndefined();
+        expect(JSON.stringify(payload)).not.toContain('must not be echoed');
       }
-      expect(
-        (
-          await http.pool.query('SELECT id FROM wallet_transactions WHERE wallet_id=$1', [
-            input.profileId,
-          ])
-        ).rows
-      ).toEqual([]);
-      expect(
-        (
-          await http.pool.query('SELECT id FROM bank_receipts WHERE profile_id=$1', [
-            input.profileId,
-          ])
-        ).rows
-      ).toEqual([]);
-      expect(
-        (
-          await http.pool.query(
-            'SELECT storage_key FROM bank_receipt_attachment_claims WHERE storage_key=$1',
-            [input.attachmentKey]
-          )
-        ).rows
-      ).toEqual([]);
-      expect(
-        (
-          await http.pool.query('SELECT status FROM storage_records WHERE storage_key=$1', [
-            input.attachmentKey,
-          ])
-        ).rows
-      ).toEqual([{ status: 'active' }]);
-    }
-  );
-  it.each(['missing hash', 'invalid hash', 'unknown key'])(
-    `${flow} retains a generic parse error for %s`,
-    async (kind) => {
-      const input = await receiptFixture();
-      const body = {
-        ...input.details,
-        amount: '0',
-        ...(kind === 'missing hash'
-          ? {}
-          : { expectedReviewHash: kind === 'invalid hash' ? 'bad' : 'a'.repeat(64) }),
-        ...(kind === 'unknown key' ? { private: 'must not be echoed' } : {}),
-      };
-      const response = await fetch(input.path, {
-        method: 'POST',
-        headers: { ...input.headers, 'Idempotency-Key': input.idempotencyKey },
-        body: JSON.stringify(body),
-      });
-      expect(response.status).toBe(400);
-      const payload = (await response.json()) as { error: { code: string; fields?: unknown } };
-      expect(payload.error.code).toBe('VALIDATION:PARSE:ZOD_ERROR');
-      expect(payload.error.fields).toBeUndefined();
-      expect(JSON.stringify(payload)).not.toContain('must not be echoed');
-    }
-  );
+    );
+  });
 }

@@ -1203,6 +1203,8 @@
                   },
                   "amount_irr": {
                     "description": "IRR amount of the action (must meet or exceed the configured threshold)",
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
                     "type": "integer"
                   },
                   "details": {
@@ -1211,6 +1213,8 @@
                   },
                   "reason": {
                     "description": "Reason for the financial action",
+                    "maxLength": 2000,
+                    "minLength": 1,
                     "type": "string"
                   }
                 },
@@ -1430,6 +1434,7 @@
                     "type": "string"
                   },
                   "expectedVersion": {
+                    "maximum": 2147483647,
                     "minimum": 1,
                     "type": "integer"
                   }
@@ -3670,8 +3675,9 @@
                 "properties": {
                   "threshold_irr": {
                     "example": 500000000,
+                    "maximum": 9007199254740991,
                     "minimum": 0,
-                    "type": "number"
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -4545,6 +4551,7 @@
                     "properties": {
                       "average_power_threshold_kw": {
                         "example": 1000,
+                        "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -4571,6 +4578,7 @@
                     "properties": {
                       "average_power_threshold_kw": {
                         "example": 1000,
+                        "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -5946,6 +5954,7 @@
                         "type": "string"
                       },
                       "expectedVersion": {
+                        "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -5975,6 +5984,7 @@
                         "type": "string"
                       },
                       "expectedVersion": {
+                        "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -6361,6 +6371,7 @@
                         "type": "string"
                       },
                       "expectedVersion": {
+                        "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -6470,6 +6481,7 @@
                         "type": "string"
                       },
                       "expectedVersion": {
+                        "maximum": 9007199254740991,
                         "minimum": 0,
                         "type": "integer"
                       },
@@ -7233,15 +7245,17 @@
                   },
                   "ticket": {
                     "example": 48,
+                    "maximum": 8760,
                     "minimum": 1,
                     "nullable": true,
-                    "type": "number"
+                    "type": "integer"
                   },
                   "verification_case": {
                     "example": 72,
+                    "maximum": 8760,
                     "minimum": 1,
                     "nullable": true,
-                    "type": "number"
+                    "type": "integer"
                   }
                 },
                 "type": "object"
@@ -9892,6 +9906,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "expectedVersion": {
+                    "maximum": 9007199254740991,
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -19830,13 +19845,15 @@
                 "properties": {
                   "expected_version": {
                     "example": 0,
+                    "maximum": 9007199254740991,
                     "minimum": 0,
-                    "type": "number"
+                    "type": "integer"
                   },
                   "limit_irr": {
                     "example": 2000000000,
+                    "maximum": 9007199254740991,
                     "minimum": 0,
-                    "type": "number"
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -28903,6 +28920,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "expectedVersion": {
+                    "maximum": 2147483647,
                     "minimum": 0,
                     "type": "integer"
                   },
@@ -45550,16 +45568,24 @@
                 "additionalProperties": false,
                 "properties": {
                   "amount": {
-                    "oneOf": [
+                    "anyOf": [
                       {
-                        "type": "string"
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer"
                       },
                       {
-                        "type": "number"
+                        "description": "Positive IRR integer through 9223372036854775807. Use decimal text above 9007199254740991.",
+                        "maxLength": 19,
+                        "minLength": 1,
+                        "pattern": "^[1-9][0-9]{0,18}$",
+                        "type": "string"
                       }
                     ]
                   },
                   "attachmentKey": {
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "bankName": {
@@ -45568,6 +45594,7 @@
                     "type": "string"
                   },
                   "customerNote": {
+                    "maxLength": 2000,
                     "type": "string"
                   },
                   "expectedReviewHash": {
@@ -45575,10 +45602,15 @@
                     "type": "string"
                   },
                   "payerReference": {
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "paymentDate": {
                     "format": "date",
+                    "maxLength": 10,
+                    "minLength": 10,
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                     "type": "string"
                   }
                 },
@@ -45644,30 +45676,45 @@
                 "additionalProperties": false,
                 "properties": {
                   "amount": {
-                    "oneOf": [
+                    "anyOf": [
                       {
-                        "type": "string"
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer"
                       },
                       {
-                        "type": "number"
+                        "description": "Positive IRR integer through 9223372036854775807. Use decimal text above 9007199254740991.",
+                        "maxLength": 19,
+                        "minLength": 1,
+                        "pattern": "^[1-9][0-9]{0,18}$",
+                        "type": "string"
                       }
                     ]
                   },
                   "attachmentKey": {
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "bankName": {
+                    "description": "Optional bank name on the slip",
                     "maxLength": 128,
                     "type": "string"
                   },
                   "customerNote": {
+                    "maxLength": 2000,
                     "type": "string"
                   },
                   "payerReference": {
+                    "maxLength": 128,
+                    "minLength": 1,
                     "type": "string"
                   },
                   "paymentDate": {
                     "format": "date",
+                    "maxLength": 10,
+                    "minLength": 10,
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                     "type": "string"
                   }
                 },
@@ -59842,22 +59889,31 @@
                   "amount": {
                     "anyOf": [
                       {
-                        "type": "number"
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer"
                       },
                       {
+                        "description": "Positive IRR integer through 9223372036854775807. Use decimal text above 9007199254740991.",
+                        "maxLength": 19,
+                        "minLength": 1,
+                        "pattern": "^[1-9][0-9]{0,18}$",
                         "type": "string"
                       }
                     ]
                   },
                   "attachmentKey": {
+                    "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "bankName": {
+                    "maxLength": 128,
                     "nullable": true,
                     "type": "string"
                   },
                   "customerNote": {
+                    "maxLength": 2000,
                     "type": "string"
                   },
                   "expectedReviewHash": {
@@ -59870,11 +59926,15 @@
                     "type": "string"
                   },
                   "payerReference": {
+                    "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "paymentDate": {
-                    "minLength": 1,
+                    "format": "date",
+                    "maxLength": 10,
+                    "minLength": 10,
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                     "type": "string"
                   }
                 },
@@ -59941,22 +60001,31 @@
                   "amount": {
                     "anyOf": [
                       {
-                        "type": "number"
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer"
                       },
                       {
+                        "description": "Positive IRR integer through 9223372036854775807. Use decimal text above 9007199254740991.",
+                        "maxLength": 19,
+                        "minLength": 1,
+                        "pattern": "^[1-9][0-9]{0,18}$",
                         "type": "string"
                       }
                     ]
                   },
                   "attachmentKey": {
+                    "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "bankName": {
+                    "maxLength": 128,
                     "nullable": true,
                     "type": "string"
                   },
                   "customerNote": {
+                    "maxLength": 2000,
                     "type": "string"
                   },
                   "idempotencyKey": {
@@ -59965,11 +60034,15 @@
                     "type": "string"
                   },
                   "payerReference": {
+                    "maxLength": 128,
                     "minLength": 1,
                     "type": "string"
                   },
                   "paymentDate": {
-                    "minLength": 1,
+                    "format": "date",
+                    "maxLength": 10,
+                    "minLength": 10,
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
                     "type": "string"
                   }
                 },
@@ -60188,9 +60261,15 @@
                   "amount": {
                     "anyOf": [
                       {
-                        "type": "number"
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer"
                       },
                       {
+                        "description": "Positive IRR integer through 9223372036854775807. Use decimal text above 9007199254740991.",
+                        "maxLength": 19,
+                        "minLength": 1,
+                        "pattern": "^[1-9][0-9]{0,18}$",
                         "type": "string"
                       }
                     ]
@@ -60265,9 +60344,15 @@
                   "amount": {
                     "anyOf": [
                       {
-                        "type": "number"
+                        "maximum": 9007199254740991,
+                        "minimum": 1,
+                        "type": "integer"
                       },
                       {
+                        "description": "Positive IRR integer through 9223372036854775807. Use decimal text above 9007199254740991.",
+                        "maxLength": 19,
+                        "minLength": 1,
+                        "pattern": "^[1-9][0-9]{0,18}$",
                         "type": "string"
                       }
                     ]

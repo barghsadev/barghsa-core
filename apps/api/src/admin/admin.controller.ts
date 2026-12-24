@@ -92,6 +92,7 @@ import {
   STAFF_ASSIGNMENT_STRATEGIES,
   STAFF_ASSIGNMENT_MAX_FALLBACKS,
   MAX_ESCALATION_DELAY_HOURS,
+  MAX_SERVICE_RESPONSE_TARGET_HOURS,
   ESCALATION_CHANNELS,
   defaultBrandPalette,
   TERMS_CONTENT_MAX_LENGTH,
@@ -1154,7 +1155,7 @@ export class AdminController {
           additionalProperties: false,
           properties: {
             mode: { type: 'string', enum: ['DISABLED', 'MANUAL', 'API'] },
-            expectedVersion: { type: 'integer', minimum: 0 },
+            expectedVersion: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
             action: { type: 'string', enum: ['draft', 'activate'] },
           },
         },
@@ -1164,7 +1165,7 @@ export class AdminController {
           required: ['sourceId', 'expectedVersion', 'action'],
           properties: {
             sourceId: { type: 'string', format: 'uuid' },
-            expectedVersion: { type: 'integer', minimum: 0 },
+            expectedVersion: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
             action: { type: 'string', enum: ['restore'] },
           },
         },
@@ -1347,7 +1348,7 @@ export class AdminController {
       additionalProperties: false,
       properties: {
         draftId: { type: 'string', format: 'uuid' },
-        expectedVersion: { type: 'integer', minimum: 1 },
+        expectedVersion: { type: 'integer', minimum: 1, maximum: 2147483647 },
       },
     },
   })
@@ -2463,7 +2464,12 @@ export class AdminController {
       required: ['threshold_irr'],
       additionalProperties: false,
       properties: {
-        threshold_irr: { type: 'number', example: 500000000, minimum: 0 },
+        threshold_irr: {
+          type: 'integer',
+          example: 500000000,
+          minimum: 0,
+          maximum: Number.MAX_SAFE_INTEGER,
+        },
       },
     },
   })
@@ -2597,8 +2603,18 @@ export class AdminController {
       required: ['limit_irr'],
       additionalProperties: false,
       properties: {
-        limit_irr: { type: 'number', example: 2000000000, minimum: 0 },
-        expected_version: { type: 'number', example: 0, minimum: 0 },
+        limit_irr: {
+          type: 'integer',
+          example: 2000000000,
+          minimum: 0,
+          maximum: Number.MAX_SAFE_INTEGER,
+        },
+        expected_version: {
+          type: 'integer',
+          example: 0,
+          minimum: 0,
+          maximum: Number.MAX_SAFE_INTEGER,
+        },
       },
     },
   })
@@ -3018,7 +3034,12 @@ export class AdminController {
           ],
           properties: {
             mandatory_green_enabled: { type: 'boolean', example: true },
-            average_power_threshold_kw: { type: 'integer', example: 1000, minimum: 0 },
+            average_power_threshold_kw: {
+              type: 'integer',
+              example: 1000,
+              minimum: 0,
+              maximum: Number.MAX_SAFE_INTEGER,
+            },
             mandatory_green_share_percent: { type: 'number', example: 4, minimum: 0, maximum: 100 },
           },
         },
@@ -3032,7 +3053,12 @@ export class AdminController {
           ],
           properties: {
             mandatory_green_enabled: { type: 'boolean', example: false },
-            average_power_threshold_kw: { type: 'integer', example: 1000, minimum: 0 },
+            average_power_threshold_kw: {
+              type: 'integer',
+              example: 1000,
+              minimum: 0,
+              maximum: Number.MAX_SAFE_INTEGER,
+            },
             mandatory_green_share_percent: { type: 'number', example: 4, minimum: 0, maximum: 100 },
           },
         },
@@ -3140,9 +3166,27 @@ export class AdminController {
       type: 'object',
       additionalProperties: false,
       properties: {
-        ticket: { type: 'number', nullable: true, example: 48, minimum: 1 },
-        verification_case: { type: 'number', nullable: true, example: 72, minimum: 1 },
-        consultation: { type: 'integer', nullable: true, example: 24, minimum: 1, maximum: 8760 },
+        ticket: {
+          type: 'integer',
+          nullable: true,
+          example: 48,
+          minimum: 1,
+          maximum: MAX_SERVICE_RESPONSE_TARGET_HOURS,
+        },
+        verification_case: {
+          type: 'integer',
+          nullable: true,
+          example: 72,
+          minimum: 1,
+          maximum: MAX_SERVICE_RESPONSE_TARGET_HOURS,
+        },
+        consultation: {
+          type: 'integer',
+          nullable: true,
+          example: 24,
+          minimum: 1,
+          maximum: MAX_SERVICE_RESPONSE_TARGET_HOURS,
+        },
       },
     },
   })

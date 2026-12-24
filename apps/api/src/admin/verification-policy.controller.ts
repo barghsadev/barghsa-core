@@ -145,7 +145,7 @@ export class VerificationPolicyController {
           required: ['action', 'expectedVersion', 'policy'],
           properties: {
             action: { type: 'string', enum: ['draft', 'activate'] },
-            expectedVersion: { type: 'integer', minimum: 0 },
+            expectedVersion: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
             policy: policySchema,
           },
         },
@@ -155,7 +155,7 @@ export class VerificationPolicyController {
           required: ['action', 'expectedVersion', 'sourceId'],
           properties: {
             action: { type: 'string', enum: ['restore'] },
-            expectedVersion: { type: 'integer', minimum: 0 },
+            expectedVersion: { type: 'integer', minimum: 0, maximum: Number.MAX_SAFE_INTEGER },
             sourceId: { type: 'string', format: 'uuid' },
           },
         },

@@ -1,4 +1,5 @@
-import { throwReceiptFieldErrors } from '../finance/receipt-input-fields.js';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
+import { bankReceiptFields, throwReceiptFieldErrors } from '../finance/receipt-input-fields.js';
 /**
  * Customer invoice API (T-04.1.05.04 / T-04.3.01.02).
  *
@@ -31,7 +32,6 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -60,12 +60,8 @@ import {
 import { InvoiceBankReceiptUploadService } from './invoice-bank-receipt-upload.service.js';
 
 const InvoiceBankReceiptFieldsSchema = z.object({
-  amount: z.union([z.number(), z.string()]),
-  paymentDate: z.string().min(1),
-  payerReference: z.string().min(1),
-  bankName: z.string().max(128).optional(),
-  attachmentKey: z.string().min(1),
-  customerNote: z.string().optional(),
+  ...bankReceiptFields,
+  bankName: z.string().max(128).optional().describe('Optional bank name on the slip'),
 });
 const InvoiceBankReceiptReviewBodySchema = InvoiceBankReceiptFieldsSchema.strict();
 const InvoiceBankReceiptBodySchema = InvoiceBankReceiptFieldsSchema.extend({
@@ -373,21 +369,7 @@ export class CustomerInvoiceController {
   })
   @ApiOperation({ summary: 'Review an invoice bank receipt before submission' })
   @ApiParam({ name: 'invoiceId', format: 'uuid' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['amount', 'paymentDate', 'payerReference', 'attachmentKey'],
-      properties: {
-        amount: { oneOf: [{ type: 'string' }, { type: 'number' }] },
-        paymentDate: { type: 'string', format: 'date' },
-        payerReference: { type: 'string' },
-        bankName: { type: 'string', maxLength: 128 },
-        attachmentKey: { type: 'string' },
-        customerNote: { type: 'string' },
-      },
-    },
-  })
+  @ApiZodBody(InvoiceBankReceiptReviewBodySchema)
   @ApiResponse({ status: 200, description: 'Server-confirmed invoice and receipt snapshot.' })
   async reviewBankReceipt(
     @Req() req: AuthenticatedRequest,
@@ -417,22 +399,7 @@ export class CustomerInvoiceController {
     summary: 'Submit a bank receipt against an invoice (Submitted until staff confirm)',
   })
   @ApiParam({ name: 'invoiceId', format: 'uuid' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['amount', 'paymentDate', 'payerReference', 'attachmentKey', 'expectedReviewHash'],
-      properties: {
-        amount: { oneOf: [{ type: 'string' }, { type: 'number' }] },
-        paymentDate: { type: 'string', format: 'date' },
-        payerReference: { type: 'string' },
-        bankName: { type: 'string', maxLength: 128, description: 'Optional bank name on the slip' },
-        attachmentKey: { type: 'string' },
-        customerNote: { type: 'string' },
-        expectedReviewHash: { type: 'string', pattern: '^[0-9a-f]{64}$' },
-      },
-    },
-  })
+  @ApiZodBody(InvoiceBankReceiptBodySchema)
   @ApiResponse({ status: 201, description: 'Submitted bank receipt created; invoice unchanged.' })
   @ApiResponse({ status: 400, description: 'Invalid amount, date, payer reference, or file' })
   @ApiResponse({ status: 401, description: 'Not authenticated' })

@@ -33241,7 +33241,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    amount: string | number;
+                    amount: number | string;
                     attachmentKey: string;
                     /** @description Optional bank name on the slip */
                     bankName?: string;
@@ -33303,8 +33303,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    amount: string | number;
+                    amount: number | string;
                     attachmentKey: string;
+                    /** @description Optional bank name on the slip */
                     bankName?: string;
                     customerNote?: string;
                     payerReference: string;
@@ -41286,6 +41287,7 @@ export interface operations {
                     expectedReviewHash: string;
                     idempotencyKey?: string;
                     payerReference: string;
+                    /** Format: date */
                     paymentDate: string;
                 };
             };
@@ -41346,6 +41348,7 @@ export interface operations {
                     customerNote?: string;
                     idempotencyKey: string;
                     payerReference: string;
+                    /** Format: date */
                     paymentDate: string;
                 };
             };

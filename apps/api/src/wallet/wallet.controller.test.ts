@@ -238,6 +238,58 @@ describe('WalletController online top-up (T-04.2.02.01)', () => {
     expect(initiate).not.toHaveBeenCalled();
   });
 
+  it.each([
+    Number.MAX_SAFE_INTEGER + 1,
+    0,
+    -5,
+    1.5,
+    '01',
+    '1e3',
+    '9223372036854775808',
+    '9'.repeat(20),
+  ])('keeps unsafe IRR input %s out of review and initiation', async (amount) => {
+    const { controller, reviewOnline, initiate } = makeController();
+    const body = { amount, idempotencyKey: 'exact-money' };
+    const rejection = {
+      status: 400,
+      response: expect.objectContaining({ error: ErrorCodes.VALIDATION_INPUT_INVALID.code }),
+    };
+    await expect(controller.reviewOnlineTopUp(PROFILE_ID, body, req)).rejects.toMatchObject(
+      rejection
+    );
+    await expect(
+      controller.initiateOnlineTopUp(
+        PROFILE_ID,
+        { ...body, expectedReviewHash: REVIEW_HASH },
+        undefined,
+        req
+      )
+    ).rejects.toMatchObject(rejection);
+    expect(reviewOnline).not.toHaveBeenCalled();
+    expect(initiate).not.toHaveBeenCalled();
+  });
+
+  it('preserves the signed bigint ceiling as text on both online commands', async () => {
+    const { controller, reviewOnline, initiate } = makeController();
+    const body = { amount: '9223372036854775807', idempotencyKey: 'checked' };
+    await controller.reviewOnlineTopUp(PROFILE_ID, body, req);
+    expect(reviewOnline).toHaveBeenCalledWith(
+      req.session,
+      PROFILE_ID,
+      9223372036854775807n,
+      'checked'
+    );
+    await controller.initiateOnlineTopUp(
+      PROFILE_ID,
+      { ...body, expectedReviewHash: REVIEW_HASH },
+      undefined,
+      req
+    );
+    expect(initiate).toHaveBeenCalledWith(
+      expect.objectContaining({ amountIrR: 9223372036854775807n, expectedReviewHash: REVIEW_HASH })
+    );
+  });
+
   it('rejects a missing or invalid amount', async () => {
     const { controller, initiate } = makeController();
     const missing = await controller

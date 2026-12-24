@@ -1,5 +1,9 @@
 import { privateLogId } from '@barghsa/shared/log-privacy';
-import { throwReceiptFieldErrors } from '../finance/receipt-input-fields.js';
+import {
+  bankReceiptFields,
+  positiveIrrInput,
+  throwReceiptFieldErrors,
+} from '../finance/receipt-input-fields.js';
 import type { AgentPermission } from '@barghsa/shared/agent-permissions';
 import {
   Body,
@@ -61,6 +65,17 @@ const replayHeader = {
   schema: { type: 'string' as const, minLength: 1, maxLength: maxReplayKeyBytes },
 };
 
+/** Preserve the domain error for a malformed amount in an otherwise valid command. */
+function rejectInvalidAmount(raw: unknown, issues: readonly { path: readonly PropertyKey[] }[]) {
+  if (!raw || typeof raw !== 'object' || !('amount' in raw)) return;
+  if (typeof raw.amount !== 'number' && typeof raw.amount !== 'string') return;
+  if (issues.every(({ path }) => path[0] === 'amount'))
+    httpError(
+      ErrorCodes.VALIDATION_INPUT_INVALID,
+      'Online top-up amount must be a positive integer IRR value'
+    );
+}
+
 function topUpKey(header: string | undefined, body: string | undefined) {
   const key = header ?? body;
   if (!key?.trim())
@@ -75,7 +90,7 @@ function topUpKey(header: string | undefined, body: string | undefined) {
 
 const TopUpReviewBodySchema = z
   .object({
-    amount: z.union([z.number(), z.string()]),
+    amount: positiveIrrInput,
     idempotencyKey: replayKey,
   })
   .strict();
@@ -84,16 +99,10 @@ const InitiateBodySchema = TopUpReviewBodySchema.extend({
   expectedReviewHash: z.string().regex(/^[0-9a-f]{64}$/),
 }).strict();
 
-const BankReceiptFieldsSchema = z
-  .object({
-    amount: z.union([z.number(), z.string()]),
-    paymentDate: z.string().min(1),
-    payerReference: z.string().min(1),
-    attachmentKey: z.string().min(1),
-    customerNote: z.string().optional(),
-    bankName: z.string().nullable().optional(),
-  })
-  .strict();
+const BankReceiptFieldsSchema = z.strictObject({
+  ...bankReceiptFields,
+  bankName: z.string().trim().max(128).nullable().optional(),
+});
 const BankReceiptReviewBodySchema = BankReceiptFieldsSchema.extend({
   idempotencyKey: replayKey,
 }).strict();
@@ -242,8 +251,10 @@ export class WalletController {
     assertUuid(profileId, 'profileId');
     await this.assertProfileAccess(req, profileId, 'wallet:charge');
     const parsed = TopUpReviewBodySchema.safeParse(rawBody ?? {});
-    if (!parsed.success)
+    if (!parsed.success) {
+      rejectInvalidAmount(rawBody, parsed.error.issues);
       httpError(ErrorCodes.VALIDATION_PARSE_ZOD, 'Online top-up amount is required');
+    }
     const amountIrR = parseOnlineTopUpAmountIrR(parsed.data.amount);
     if (amountIrR === null)
       httpError(ErrorCodes.VALIDATION_INPUT_INVALID, 'Online top-up amount must be positive IRR');
@@ -285,6 +296,7 @@ export class WalletController {
 
     const parsed = InitiateBodySchema.safeParse(rawBody ?? {});
     if (!parsed.success) {
+      rejectInvalidAmount(rawBody, parsed.error.issues);
       httpError(
         ErrorCodes.VALIDATION_PARSE_ZOD,
         'Online top-up body must include a numeric amount'

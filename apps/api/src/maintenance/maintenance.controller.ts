@@ -137,7 +137,7 @@ export class AdminMaintenanceController {
       additionalProperties: false,
       properties: {
         sourceId: { type: 'string', format: 'uuid' },
-        expectedVersion: { type: 'integer', minimum: 0 },
+        expectedVersion: { type: 'integer', minimum: 0, maximum: 2147483647 },
       },
     },
   })

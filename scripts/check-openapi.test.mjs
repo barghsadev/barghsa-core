@@ -52,8 +52,17 @@ test('JSON command envelopes declare their fields and reject undeclared keys', (
   }
 });
 
-test('command lists have an explicit finite bound, including nested and alternative payloads', () => {
+test('command numbers and lists have explicit finite bounds, including nested and alternative payloads', () => {
   function check(schema, field) {
+    if (schema.type === 'integer' || schema.type === 'number') {
+      const validBound = schema.type === 'integer' ? Number.isSafeInteger : Number.isFinite;
+      if (schema.enum) {
+        assert.ok(schema.enum.length > 0 && schema.enum.every(validBound), field);
+      } else {
+        assert.ok(validBound(schema.minimum) && validBound(schema.maximum), field);
+        assert.ok(schema.maximum >= schema.minimum, field);
+      }
+    }
     if (schema.type === 'array') {
       assert.ok(Number.isSafeInteger(schema.maxItems) && schema.maxItems > 0, field);
       assert.ok(schema.maxItems >= (schema.minItems ?? 0), field);

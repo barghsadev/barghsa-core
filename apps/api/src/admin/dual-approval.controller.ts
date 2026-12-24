@@ -26,7 +26,7 @@ import {
   DUAL_APPROVAL_ACTION_TYPES,
   type ApprovalRequestDto,
 } from './dual-approval.service.js';
-import { APPROVAL_REVIEW_REASON_MAX_LENGTH } from '@barghsa/shared/finance';
+import { APPROVAL_BOUNDS, APPROVAL_REVIEW_REASON_MAX_LENGTH } from '@barghsa/shared/finance';
 
 /** Zod schema for the reject-request body (reason is mandatory). */
 export const RejectApprovalRequestSchema = z.strictObject({
@@ -105,9 +105,16 @@ export class DualApprovalController {
         },
         amount_irr: {
           type: 'integer',
+          minimum: 1,
+          maximum: Number.MAX_SAFE_INTEGER,
           description: 'IRR amount of the action (must meet or exceed the configured threshold)',
         },
-        reason: { type: 'string', description: 'Reason for the financial action' },
+        reason: {
+          type: 'string',
+          minLength: 1,
+          maxLength: APPROVAL_BOUNDS.reasonMaxLength,
+          description: 'Reason for the financial action',
+        },
         details: { type: 'object', description: 'Optional transaction details' },
       },
     },
