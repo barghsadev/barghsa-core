@@ -40,15 +40,47 @@ import { activeProfileSql } from '../profiles/profile-context.js';
 import { withCustomerWalletAccess } from './customer-wallet-access.js';
 import { RequiresCapability } from '../maintenance/maintenance.guard.js';
 import { assertEmptyCommandBody } from '../common/empty-command-body.js';
+import { ApiZodBody } from '../openapi/zod-body.decorator.js';
+
+// PostgreSQL indexes these keys as text. Bound the encoded bytes before any
+// lookup or reservation and never truncate two distinct requests to one key.
+const maxReplayKeyBytes = 1024;
+const replayKey = z
+  .string()
+  .min(1)
+  .max(maxReplayKeyBytes)
+  .refine(
+    (key) =>
+      !!key.trim() && !/[\p{Cc}\p{Cs}]/u.test(key) && Buffer.byteLength(key) <= maxReplayKeyBytes
+  );
+const replayHeader = {
+  name: 'Idempotency-Key',
+  required: false,
+  description:
+    'Required unless idempotencyKey is present in the body. The header takes precedence. Limit 1024 UTF-8 bytes.',
+  schema: { type: 'string' as const, minLength: 1, maxLength: maxReplayKeyBytes },
+};
+
+function topUpKey(header: string | undefined, body: string | undefined) {
+  const key = header ?? body;
+  if (!key?.trim())
+    httpError(
+      ErrorCodes.VALIDATION_INPUT_MISSING,
+      'Idempotency-Key header (or idempotencyKey in the body) is required'
+    );
+  if (!replayKey.safeParse(key).success)
+    httpError(ErrorCodes.VALIDATION_PARSE_ZOD, 'Invalid top-up idempotency key');
+  return key.trim();
+}
 
 const TopUpReviewBodySchema = z
   .object({
     amount: z.union([z.number(), z.string()]),
-    idempotencyKey: z.string().min(1),
+    idempotencyKey: replayKey,
   })
   .strict();
 const InitiateBodySchema = TopUpReviewBodySchema.extend({
-  idempotencyKey: z.string().min(1).optional(),
+  idempotencyKey: replayKey.optional(),
   expectedReviewHash: z.string().regex(/^[0-9a-f]{64}$/),
 }).strict();
 
@@ -63,10 +95,10 @@ const BankReceiptFieldsSchema = z
   })
   .strict();
 const BankReceiptReviewBodySchema = BankReceiptFieldsSchema.extend({
-  idempotencyKey: z.string().min(1),
+  idempotencyKey: replayKey,
 }).strict();
 const BankReceiptBodySchema = BankReceiptFieldsSchema.extend({
-  idempotencyKey: z.string().min(1).optional(),
+  idempotencyKey: replayKey.optional(),
   expectedReviewHash: z.string().regex(/^[0-9a-f]{64}$/),
 }).strict();
 
@@ -85,6 +117,7 @@ export class WalletController {
   ) {}
 
   @Post(':profileId/bank-receipt-top-ups/review')
+  @ApiZodBody(BankReceiptReviewBodySchema)
   @RequiresCapability('wallet_topup')
   @HttpCode(200)
   @RateLimit({
@@ -196,6 +229,7 @@ export class WalletController {
 
   /** Review the current limit and payment outcome before gateway initiation. */
   @Post(':profileId/top-ups/review')
+  @ApiZodBody(TopUpReviewBodySchema)
   @RequiresCapability('wallet_topup')
   @HttpCode(200)
   @RateLimit({ namespace: 'wallet:top-up-review:user', scope: 'user', limit: 30, windowMs: 60_000 })
@@ -223,11 +257,12 @@ export class WalletController {
 
   /** Initiation creates a Pending intent; verified gateway payment credits the wallet. */
   @Post(':profileId/top-ups')
+  @ApiZodBody(InitiateBodySchema)
   @RequiresCapability('wallet_topup')
   @HttpCode(201)
   @RateLimit({ namespace: 'wallet:top-up:user', scope: 'user', limit: 10, windowMs: 60_000 })
   @ApiOperation({ summary: 'Start an online wallet top-up and redirect to the payment gateway' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiHeader(replayHeader)
   @ApiResponse({
     status: 201,
     description: 'Pending top-up created; client must redirect to redirectUrl.',
@@ -264,13 +299,7 @@ export class WalletController {
       );
     }
 
-    const idempotencyKey = (idempotencyHeader ?? parsed.data.idempotencyKey ?? '').trim();
-    if (!idempotencyKey) {
-      httpError(
-        ErrorCodes.VALIDATION_INPUT_MISSING,
-        'Idempotency-Key header (or idempotencyKey in the body) is required'
-      );
-    }
+    const idempotencyKey = topUpKey(idempotencyHeader, parsed.data.idempotencyKey);
 
     const result = await this.onlineTopUpService.initiate({
       actor: req.session,
@@ -302,6 +331,7 @@ export class WalletController {
    * ledger row. The wallet is not credited until staff confirmation.
    */
   @Post(':profileId/bank-receipt-top-ups')
+  @ApiZodBody(BankReceiptBodySchema)
   @RequiresCapability('wallet_topup')
   @HttpCode(201)
   @RateLimit({
@@ -311,7 +341,7 @@ export class WalletController {
     windowMs: 60_000,
   })
   @ApiOperation({ summary: 'Submit a bank-receipt wallet top-up (Pending until staff confirm)' })
-  @ApiHeader({ name: 'Idempotency-Key', required: true })
+  @ApiHeader(replayHeader)
   @ApiResponse({
     status: 201,
     description: 'Pending bank-receipt top-up created; balance unchanged.',
@@ -341,13 +371,7 @@ export class WalletController {
       );
     }
 
-    const idempotencyKey = (idempotencyHeader ?? parsed.data.idempotencyKey ?? '').trim();
-    if (!idempotencyKey) {
-      httpError(
-        ErrorCodes.VALIDATION_INPUT_MISSING,
-        'Idempotency-Key header (or idempotencyKey in the body) is required'
-      );
-    }
+    const idempotencyKey = topUpKey(idempotencyHeader, parsed.data.idempotencyKey);
 
     const result = await this.bankReceiptTopUpService.submit({
       profileId,

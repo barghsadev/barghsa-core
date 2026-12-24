@@ -79,6 +79,65 @@ function rejectionBody(error: unknown): Record<string, unknown> {
   throw new Error(`expected HttpException, got ${String(error)}`);
 }
 
+describe('wallet top-up replay keys', () => {
+  it('accepts the full byte boundary and rejects an invalid header before gateway initiation', async () => {
+    const { controller, reviewOnline, initiate } = makeController();
+    const key = 'ش'.repeat(512);
+    const online = { amount: 1000, idempotencyKey: key };
+    await controller.reviewOnlineTopUp(PROFILE_ID, online, req);
+    expect(reviewOnline).toHaveBeenCalledWith(req.session, PROFILE_ID, 1000n, key);
+    const reviewed = { ...online, expectedReviewHash: REVIEW_HASH };
+    await expect(
+      controller.initiateOnlineTopUp(PROFILE_ID, reviewed, 'x'.repeat(1025), req)
+    ).rejects.toMatchObject({ status: 400 });
+    expect(initiate).not.toHaveBeenCalled();
+    await controller.initiateOnlineTopUp(PROFILE_ID, reviewed, 'x'.repeat(1024), req);
+    expect(initiate).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ idempotencyKey: 'x'.repeat(1024) })
+    );
+  });
+
+  it.each(['  ', 'x'.repeat(1025), 'ش'.repeat(513), 'draft\u0000key', 'key\nnext', '\ud800'])(
+    'rejects an invalid body key before either financial review or write (%#)',
+    async (idempotencyKey) => {
+      const { controller, reviewOnline, reviewReceipt, initiate, submit } = makeController();
+      const online = { amount: 1000, idempotencyKey };
+      const receipt = {
+        ...online,
+        paymentDate: '2026-08-15',
+        payerReference: 'TRK-998877',
+        attachmentKey: RECEIPT_KEY,
+      };
+      const expectedReviewHash = REVIEW_HASH;
+      const invalid = { status: 400 };
+      await expect(controller.reviewOnlineTopUp(PROFILE_ID, online, req)).rejects.toMatchObject(
+        invalid
+      );
+      await expect(
+        controller.reviewBankReceiptTopUp(PROFILE_ID, receipt, req)
+      ).rejects.toMatchObject(invalid);
+      await expect(
+        controller.initiateOnlineTopUp(
+          PROFILE_ID,
+          { ...online, expectedReviewHash },
+          undefined,
+          req
+        )
+      ).rejects.toMatchObject(invalid);
+      await expect(
+        controller.submitBankReceiptTopUp(
+          PROFILE_ID,
+          { ...receipt, expectedReviewHash },
+          undefined,
+          req
+        )
+      ).rejects.toMatchObject(invalid);
+      for (const service of [reviewOnline, reviewReceipt, initiate, submit])
+        expect(service).not.toHaveBeenCalled();
+    }
+  );
+});
+
 describe('WalletController online top-up (T-04.2.02.01)', () => {
   it('requires a reviewed positive amount and forwards it as exact IRR with the captured key', async () => {
     const { controller, reviewOnline, initiate } = makeController();

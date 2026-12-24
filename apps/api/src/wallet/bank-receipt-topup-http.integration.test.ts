@@ -63,6 +63,34 @@ async function seed() {
   return { profileId, idempotencyKey, attachmentKey, headers, details, path };
 }
 
+it('rejects oversized header and body keys without reserving a receipt or writing a pending credit', async () => {
+  const input = await seed();
+  for (const [url, headers, fields] of [
+    [input.path + '/review', input.headers, { idempotencyKey: 'ش'.repeat(513) }],
+    [
+      input.path,
+      { ...input.headers, 'Idempotency-Key': 'x'.repeat(1025) },
+      { idempotencyKey: input.idempotencyKey, expectedReviewHash: 'a'.repeat(64) },
+    ],
+  ] as const) {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ ...input.details, ...fields }),
+    });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ error: { code: 'VALIDATION:PARSE:ZOD_ERROR' } });
+  }
+  const rows = await http.pool.query('SELECT id FROM wallet_transactions WHERE wallet_id=$1', [
+    input.profileId,
+  ]);
+  expect(rows.rows).toEqual([]);
+  expect(
+    (await http.pool.query('SELECT id FROM bank_receipts WHERE profile_id=$1', [input.profileId]))
+      .rows
+  ).toEqual([]);
+});
+
 it('reviews the bank receipt and requires its exact hash before Pending submission', async () => {
   const input = await seed();
   const preview = await fetch(`${input.path}/review`, {

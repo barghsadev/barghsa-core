@@ -40067,15 +40067,29 @@ export interface operations {
     WalletController_submitBankReceiptTopUp: {
         parameters: {
             query?: never;
-            header: {
-                "Idempotency-Key": string;
+            header?: {
+                /** @description Required unless idempotencyKey is present in the body. The header takes precedence. Limit 1024 UTF-8 bytes. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 profileId: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount: number | string;
+                    attachmentKey: string;
+                    bankName?: string | null;
+                    customerNote?: string;
+                    expectedReviewHash: string;
+                    idempotencyKey?: string;
+                    payerReference: string;
+                    paymentDate: string;
+                };
+            };
+        };
         responses: {
             /** @description Pending bank-receipt top-up created; balance unchanged. */
             201: {
@@ -40123,7 +40137,19 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount: number | string;
+                    attachmentKey: string;
+                    bankName?: string | null;
+                    customerNote?: string;
+                    idempotencyKey: string;
+                    payerReference: string;
+                    paymentDate: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -40267,15 +40293,24 @@ export interface operations {
     WalletController_initiateOnlineTopUp: {
         parameters: {
             query?: never;
-            header: {
-                "Idempotency-Key": string;
+            header?: {
+                /** @description Required unless idempotencyKey is present in the body. The header takes precedence. Limit 1024 UTF-8 bytes. */
+                "Idempotency-Key"?: string;
             };
             path: {
                 profileId: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount: number | string;
+                    expectedReviewHash: string;
+                    idempotencyKey?: string;
+                };
+            };
+        };
         responses: {
             /** @description Pending top-up created; client must redirect to redirectUrl. */
             201: {
@@ -40323,7 +40358,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    amount: number | string;
+                    idempotencyKey: string;
+                };
+            };
+        };
         responses: {
             200: {
                 headers: {
